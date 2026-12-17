@@ -52,13 +52,6 @@ def page_head(html, route):
 def service_page(html, slug, sections):
     home = "../" if slug else "./"
     html = html.replace('action="/api/leads"', f'action="{LEAD_API}"')
-    html = html.replace(
-        'aria-describedby="feedback"', 'aria-describedby="delivery feedback"'
-    )
-    html = html.replace(
-        '<output id="feedback"',
-        '<p class="delivery" id="delivery">Контакт получит студия по электронной почте через Gmail, чтобы ответить на заявку.</p><output id="feedback"',
-    )
     html = re.sub(
         r'<a class="button accent" href="#request">[^<]+</a>',
         '<a class="button accent" href="#terms">Условия и цены</a>',
