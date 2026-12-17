@@ -138,24 +138,81 @@
     const value = field.value.trim();
     if (value && !isContact(value)) invalid();
   });
-  form.addEventListener('submit', async function (event) {
-    event.preventDefault();
-    if (submit.disabled) return;
-    const contact = field.value.normalize('NFC').trim();
-    if (!isContact(contact)) {
-      invalid();
-      field.focus();
-      return;
-    }
-    if (demo) {
-      show('Формат контакта верный. В предпросмотре заявка не отправляется.', 'demo');
-      return;
-    }
+  const section = document.getElementById('request');
+  const prompt = section.querySelector('.two');
+  const receipt = section.querySelector('.lead-confirmation');
+  const title = document.getElementById('receipt-title');
+  const route = location.pathname.replace(/index\.html$/, '');
+  const storageKey = 'sait-poisk:lead:' + route;
+  const lifetime = 6 * 60 * 60 * 1000;
+  let busy = false;
+  let remembered = [];
+
+  // Один формат работы и один контакт. Не сохраняем введённый текст в браузере.
+  function normalizeContact(value) {
+    if (!/^\+?[\d\p{Zs}().\p{Pd}]+$/u.test(value)) return value;
+    const digits = value.replace(/\D/g, '');
+    if (!value.startsWith('+') && /^[78]\d{10}$/.test(digits)) return '+7' + digits.slice(1);
+    return (value.startsWith('+') ? '+' : '') + digits;
+  }
+
+  async function fingerprint(value) {
+    const data = new TextEncoder().encode(storageKey + ':' + value.toLowerCase());
+    const bytes = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(bytes), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  function recent() {
+    try {
+      const records = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (Array.isArray(records)) {
+        remembered = records.filter(function (entry) {
+          return entry && typeof entry.key === 'string' && Number.isFinite(entry.until) && entry.until > Date.now();
+        });
+        if (remembered.length !== records.length) localStorage.setItem(storageKey, JSON.stringify(remembered));
+      }
+    } catch { /* При запрете хранения остаются память вкладки и защита почтового сервиса. */ }
+    return remembered.filter(function (entry) { return entry.until > Date.now(); });
+  }
+
+  function confirmLead(fresh, until) {
+    try { sessionStorage.setItem(storageKey, String(until)); } catch { /* Необязательно. */ }
+    form.reset();
+    prompt.inert = true;
+    section.setAttribute('aria-labelledby', 'receipt-title');
+    receipt.hidden = false;
+    section.classList.toggle('just-sent', fresh);
+    section.classList.add('received');
     submit.disabled = true;
-    field.readOnly = true;
-    form.setAttribute('aria-busy', 'true');
-    submit.textContent = 'Отправляем…';
-    show('', 'pending');
+    if (busy) title.focus({preventScroll: true});
+  }
+
+  receipt.querySelector('button').addEventListener('click', function () {
+    try { sessionStorage.removeItem(storageKey); } catch { /* Необязательно. */ }
+    section.classList.remove('just-sent', 'received');
+    section.setAttribute('aria-labelledby', 'request-title');
+    prompt.inert = false;
+    receipt.hidden = true;
+    submit.disabled = false;
+    show('', '');
+    field.focus();
+  });
+
+  if (!demo) {
+    recent();
+    try {
+      const until = Number(sessionStorage.getItem(storageKey));
+      if (until > Date.now()) confirmLead(false, until);
+      else sessionStorage.removeItem(storageKey);
+    } catch { /* Вкладка без хранилища. */ }
+  }
+
+  async function deliver(contact, key) {
+    const previous = recent().find(function (entry) { return entry.key === key; });
+    if (previous) {
+      confirmLead(false, previous.until);
+      return;
+    }
     const controller = new AbortController();
     const timeout = setTimeout(function () { controller.abort(); }, 32000);
     try {
@@ -164,7 +221,7 @@
         credentials: 'omit',
         referrerPolicy: 'strict-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ offer: form.dataset.offer, page: location.pathname, contact }),
+        body: JSON.stringify({ offer: form.dataset.offer, page: route, contact }),
         redirect: 'error',
         signal: controller.signal
       });
@@ -178,13 +235,54 @@
         return;
       }
       if (!response.ok || (await response.json()).ok !== true) throw new Error('Нет подтверждения');
-      form.reset();
-      show('Заявка принята. Мы свяжемся с вами по указанному контакту.', 'success');
+    } finally {
+      clearTimeout(timeout);
+    }
+    const until = Date.now() + lifetime;
+    remembered = recent();
+    if (key) {
+      remembered.push({key, until});
+      try { localStorage.setItem(storageKey, JSON.stringify(remembered)); } catch { /* Только память. */ }
+    }
+    confirmLead(true, until);
+    form.dispatchEvent(new CustomEvent('lead_success', {
+      bubbles: true, detail: {offer: form.dataset.offer, page: route}
+    }));
+  }
+
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (busy || submit.disabled || !receipt.hidden) return;
+    const value = field.value.normalize('NFC').trim();
+    if (!isContact(value)) {
+      invalid();
+      field.focus();
+      return;
+    }
+    if (demo) {
+      show('Формат контакта верный. В предпросмотре заявка не отправляется.', 'demo');
+      return;
+    }
+    busy = true;
+    submit.disabled = true;
+    field.readOnly = true;
+    form.setAttribute('aria-busy', 'true');
+    submit.textContent = 'Отправляем…';
+    show('', 'pending');
+    try {
+      const contact = normalizeContact(value);
+      const key = await fingerprint(contact).catch(function () { return null; });
+      const send = function () { return deliver(contact, key); };
+      if (key && navigator.locks) {
+        await navigator.locks.request(storageKey + ':' + key, send);
+      } else {
+        await send();
+      }
     } catch {
       show('Не получили подтверждение отправки. Попробуйте ещё раз позже.', 'error');
     } finally {
-      clearTimeout(timeout);
-      submit.disabled = false;
+      busy = false;
+      submit.disabled = !receipt.hidden;
       field.readOnly = false;
       submit.textContent = label;
       form.removeAttribute('aria-busy');

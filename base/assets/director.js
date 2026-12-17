@@ -213,7 +213,7 @@
     scrollPiece('.formats','top bottom','top 68%')
       .fromTo(strips, {yPercent:40,opacity:.87}, {yPercent:0,opacity:1,duration:1,stagger:.15})
       .fromTo('.formats .icon',{rotation:-35,scale:.8},{rotation:0,scale:1,duration:.85,stagger:.15},0);
-    for (const heading of all('.chapter h2')) {
+    for (const heading of all('.chapter h2:not(#receipt-title)')) {
       const timeline = scrollPiece(heading,'top 99%','top 74%');
       timeline.fromTo(heading,{clipPath:'inset(0% 0% 100% 0%)',y:42},
         {clipPath:'inset(-5% -5% -10% -5%)',y:0,duration:1,ease:'power1.out'});

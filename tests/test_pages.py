@@ -32,6 +32,8 @@ class PagesTest(unittest.TestCase):
                     self.assertNotIn('id="delivery"', html)
                     self.assertIn('aria-describedby="feedback"', html)
                     self.assertIn('<output id="feedback"', html)
+                    self.assertEqual(html.count('class="lead-confirmation" hidden'), 1)
+                    self.assertEqual(html.count('id="receipt-title"'), 1)
                     self.assertNotIn("data-preview", html)
                     self.assertIn('href="#request"', html)
                     self.assertIn("Оставить заявку", html)
