@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 from blog import render_blog
 from build import ROOT, SECTIONS, publish, read_entry, render_section
 
-SITE = "https://ivigorko.github.io/sait-poisk/"
+SITE = "https://saitipoisk.ru/"
 ORIGINAL = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
 LEAD_API = ORIGINAL + "api/leads"
 ROUTES = ("", "pilot", "tri-mesyatsa")
