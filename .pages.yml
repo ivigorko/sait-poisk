@@ -11,6 +11,7 @@ content:
     format: yaml-frontmatter
     view:
       fields: [title, status, date]
+      sort: [date, title]
       default: {sort: date, order: desc}
     fields:
       - {name: title, label: Заголовок, type: string, required: true}
@@ -19,8 +20,22 @@ content:
         description: "Строчные латинские буквы и цифры через дефис. После публикации не менять."
         type: string
         required: true
+      - name: topic
+        label: Рубрика
+        type: select
+        required: true
+        options:
+          values: ["Разработка", "SEO", "Поиск с ИИ", "Заявки"]
+      - {name: featured, label: Главный материал блога, type: boolean, default: false}
+      - {name: emphasis, label: "Конец заголовка курсивом", description: "Скопируйте последние слова заголовка вместе с пунктуацией. Можно оставить пустым.", type: string}
+      - name: modified
+        label: Дата обновления текста
+        default: ""
+        type: date
+        options: {format: yyyy-MM-dd}
       - name: status
         label: Состояние
+        description: "Любое сохранение создаёт публичный коммит. На сайт попадают материалы со статусом published."
         type: select
         default: draft
         required: true
@@ -31,7 +46,7 @@ content:
         type: date
         required: true
         options: {format: yyyy-MM-dd}
-      - {name: author, label: Автор или редакция, type: string, required: true}
+      - {name: author, label: Автор или редакция, type: string, default: "Сайт и поиск", required: true}
       - {name: description, label: Анонс для списка и поиска, type: text, required: true}
       - {name: answer, label: Краткий ответ на вопрос читателя, type: text, required: true}
       - name: checked
@@ -40,15 +55,31 @@ content:
         required: true
         options: {format: yyyy-MM-dd}
       - {name: basis, label: Публичный источник или способ проверки ответа, type: text, required: true}
-      - {name: cover, label: Обложка, type: image}
-      - {name: alt, label: Описание обложки, type: string}
+      - {name: cover, label: Обложка, type: image, required: true}
+      - {name: alt, label: Описание обложки, type: string, required: true}
       - name: service
         label: Направление
         type: select
         required: true
         options:
           values: ["Разработка", "SEO", "Первый месяц"]
-      - {name: body, label: Текст, type: rich-text, required: true}
+      - name: body
+        label: Текст
+        description: "Начните с заголовка второго уровня. Названия разделов формируют оглавление."
+        type: rich-text
+        required: true
+      - {name: faq_heading, type: string, label: "Название раздела для вопросов", description: "Укажите точный заголовок второго уровня. По умолчанию блок появится в конце статьи."}
+      - name: faq
+        label: Раскрывающиеся вопросы
+        type: object
+        list: true
+        fields:
+          - {name: question, label: Вопрос, type: string, required: true}
+          - {name: answer, label: Ответ, type: text, required: true}
+      - name: checklist
+        label: Пункты для самопроверки
+        type: string
+        list: true
   - name: raboty
     label: "Работы и кейсы"
     type: collection
@@ -58,6 +89,7 @@ content:
     format: yaml-frontmatter
     view:
       fields: [title, status, date]
+      sort: [date, title]
       default: {sort: date, order: desc}
     fields:
       - {name: title, label: Заголовок, type: string, required: true}
@@ -68,6 +100,7 @@ content:
         required: true
       - name: status
         label: Состояние
+        description: "Любое сохранение создаёт публичный коммит. На сайт попадают материалы со статусом published."
         type: select
         default: draft
         required: true
@@ -78,7 +111,7 @@ content:
         type: date
         required: true
         options: {format: yyyy-MM-dd}
-      - {name: author, label: Автор или редакция, type: string, required: true}
+      - {name: author, label: Автор или редакция, type: string, default: "Сайт и поиск", required: true}
       - {name: description, label: Анонс для списка и поиска, type: text, required: true}
       - {name: answer, label: Краткий ответ на вопрос читателя, type: text, required: true}
       - name: checked

@@ -4,10 +4,11 @@ import json
 import re
 import shutil
 import sys
-from html import unescape
+from html import escape, unescape
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from blog import render_blog
 from build import ROOT, SECTIONS, publish, read_entry, render_section
 
 SITE = "https://ivigorko.github.io/sait-poisk/"
@@ -16,7 +17,7 @@ LEAD_API = ORIGINAL + "api/leads"
 ROUTES = ("", "pilot", "tri-mesyatsa")
 
 
-def page_head(html, route):
+def page_head(html, route, extra=None):
     url = SITE + route
     title = unescape(re.search(r"<title>(.*?)</title>", html)[1])
     description = unescape(
@@ -31,6 +32,26 @@ def page_head(html, route):
         "inLanguage": "ru",
         "isPartOf": {"@type": "WebSite", "name": "Сайт и поиск", "url": SITE},
     }
+    if extra:
+        graph.update(extra)
+        kind = "article" if graph["@type"] == "BlogPosting" else "website"
+        tags = {
+            "type": kind,
+            "title": title,
+            "description": description,
+            "url": url,
+            "image": graph["image"],
+            "locale": "ru_RU",
+            "site_name": "Сайт и поиск",
+        }
+        html = html.replace(
+            "</head>",
+            "".join(
+                f'<meta property="og:{k}" content="{escape(v)}">\n'
+                for k, v in tags.items()
+            )
+            + "</head>",
+        )
     meta = json.dumps(graph, ensure_ascii=False).replace("<", "\\u003c")
     html = (
         html.replace(ORIGINAL + "assets/", SITE + "assets/")
@@ -51,6 +72,7 @@ def page_head(html, route):
 
 def service_page(html, slug, sections):
     home = "../" if slug else "./"
+    html = html.replace("studio.css?v=d9b9a41686", "studio.css?v=blog1")
     html = html.replace('action="/api/leads"', f'action="{LEAD_API}"')
     html = re.sub(
         r'<a class="button accent" href="#request">[^<]+</a>',
@@ -58,6 +80,12 @@ def service_page(html, slug, sections):
         html,
         count=1,
     )
+    if "blog" in sections:
+        html = html.replace(
+            '<a href="#faq">Вопросы</a>',
+            f'<a href="#faq">Вопросы</a><a href="{home}blog/">Блог</a>',
+            1,
+        )
     for kind in sections:
         html = html.replace(
             '<a class="text-link" href="#offer">',
@@ -74,13 +102,17 @@ def build_pages(out, root=ROOT):
         raise ValueError("Нужен пустой каталог")
     shutil.copytree(root / "base/assets", out / "assets")
     sections = []
+    schemas = {}
     for kind in SECTIONS:
         entries = [read_entry(p) for p in (root / "content" / kind).glob("*.md")]
         entries = [entry for entry in entries if entry is not None]
         if not entries:
             continue
         sections.append(kind)
-        render_section(out, root, kind, entries)
+        if kind == "blog":
+            schemas = render_blog(out, root, entries, SITE)
+        else:
+            render_section(out, root, kind, entries)
     for slug in ROUTES:
         html = (root / "base" / slug / "index.html").read_text(encoding="utf-8")
         publish(out, slug, service_page(html, slug, sections))
@@ -92,7 +124,7 @@ def build_pages(out, root=ROOT):
             html = re.sub(
                 r'<a href="(?:\.\./)+' + missing + r'/index\.html">[^<]*</a>', "", html
             )
-        html = page_head(html, route)
+        html = page_head(html, route, schemas.get(route))
         path.write_text(html, encoding="utf-8")
         ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE + route
     ET.ElementTree(sitemap).write(

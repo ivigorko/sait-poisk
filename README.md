@@ -19,6 +19,8 @@ python -m http.server 8000 --directory _site
 
 ## Редактор
 
+[Блог](https://ivigorko.github.io/sait-poisk/blog/) · [Pages CMS](https://app.pagescms.org/github/ivigorko/sait-poisk) · [Как опубликовать статью](EDITOR.md) · [Инструкция для ИИ](AGENTS.md)
+
 Репозиторий открыт. Файлы и история коммитов видны всем. Добавлять можно только разрешённые для публикации материалы. Конфигурация Pages CMS находится в .pages.yml. Сохранение в редакторе создаёт коммит. Не храните здесь черновики и персональные данные.
 
 Команда `python build.py --out _preview` собирает локальный вариант с запретом индексации. Для GitHub Pages используется отдельная сборка.

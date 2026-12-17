@@ -540,3 +540,9 @@ output[data-state="invalid"], output[data-state="error"] { color: #ffa488; }
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0); }
 }
+
+@media (760px < width <= 865px) {
+  .mast .header-cta .long { display: none; }
+  .mast .header-cta .short { display: inline; }
+  .mast .menu a { white-space: nowrap; }
+}

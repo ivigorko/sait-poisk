@@ -1,0 +1,295 @@
+"""Страницы блога для GitHub Pages и статического хостинга."""
+
+import re
+from datetime import date
+from html import escape, unescape
+from math import ceil
+
+from build import TARGETS, media_url, publish, rich
+
+STUDIO = "Сайт и поиск"
+categories = ["Все статьи", "Разработка", "SEO", "Поиск с ИИ", "Заявки"]
+months = [
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря",
+]
+
+
+def icon(shape):
+    return f'<svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{shape}</svg>'
+
+
+clock = icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+lens = icon('<circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5"/>')
+book = icon('<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>')
+close = icon('<path d="M5 5l14 14M19 5L5 19"/>')
+printicon = icon('<path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/>')
+
+
+def frame(root, title, desc, body, kind):
+    site = "../" if kind == "index" else "../../"
+    source = (root / "base/index.html").read_text("utf8")
+    cta = re.search(r'<a class="button dark header-cta".*?</a>', source)[0].replace(
+        'href="#request"', f'href="{site}#request"'
+    )
+    brand = re.search(r'<a class="brand".*?</a>', source, re.DOTALL)[0].replace(
+        "./index.html", site
+    )
+    nav = f'''<header class="mast wrap">{brand}<nav class="menu" id="nav" aria-label="Основное меню"><a href="{site}#included">Как работаем</a><a href="{site}#examples">Примеры</a><a href="{site}#terms">Стоимость</a><a href="{site}blog/" aria-current="page">Блог</a></nav>{cta}<button type="button" class="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="nav">{icon('<path d="M2 7h20M2 12h20M2 17h20"/>')}{close}</button></header>'''
+    footer = f'''<footer><div class="wrap bottom">{brand}<a class="text-link" href="{site}blog/">Все статьи</a><a class="text-link" href="#top">Наверх</a></div></footer>'''
+    return f'''<!doctype html>
+    <html lang="ru" id="top"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{escape(title)} | Сайт и поиск</title><meta name="description" content="{escape(desc)}"><meta name="robots" content="noindex,nofollow">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff5225' d='M1 36L20 3V36ZM23 36V12L39 36Z'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="{site}assets/editorial.css"><link rel="stylesheet" href="{site}assets/blog.css"><script defer src="{site}assets/blog.js"></script></head>
+    <body class="{kind}"><a href="#main" class="skip">К содержанию</a>{nav}<main id="main">{body}</main>{footer}</body></html>'''
+
+
+def directory(items):
+    buttons = "".join(
+        f'<button aria-pressed="{str(not n).lower()}" type="button">{c}</button>'
+        for n, c in enumerate(categories)
+    )
+    spot = card(items[0], "../", True)
+    return f'''<div class="wrap"><div class="directory">
+    <h1>Блог<span class="stop">.</span></h1>
+    <div class="tools"><div class="filters" role="group" aria-label="Рубрика">{buttons}</div>
+    <button class="find" aria-label="Поиск по блогу" aria-expanded="false" aria-controls="search">{lens}{close}</button></div></div>
+    <div class="search" id="search" hidden>{lens}<input type="search" id="query" placeholder="Что хотите найти?" aria-label="Поиск по статьям"><span role="status" id="count"></span></div>
+    {spot}
+    <section class="more" id="more"{" hidden" if len(items) == 1 else ""}><h2>Ещё в блоге</h2><div class="tiles">{"".join(card(item, "../") for item in items[1:])}</div></section>
+    <div class="nothing" hidden><h2>По этому запросу статей нет</h2><button class="text-link">Сбросить фильтры</button></div></div>'''
+
+
+def plain(html):
+    return " ".join(unescape(re.sub(r"<[^>]*>", " ", html)).split())
+
+
+def stamp(day):
+    d = date.fromisoformat(day)
+    return f'<time datetime="{day}">{d.day} {months[d.month - 1]} {d.year}</time>'
+
+
+def photo(item, prefix, eager=True):
+    mode = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return f'<div class="photo"><img class="print" src="{prefix}{item["cover"][1:]}" alt="{escape(item["alt"])}" {mode}></div>'
+
+
+def headline(item):
+    title = item["title"]
+    tail = item.get("emphasis")
+    if not tail or not title.endswith(tail) or tail == title:
+        return escape(title)
+    italic = escape(tail)
+    if italic.endswith("."):
+        italic = italic[:-1] + '<span class="stop">.</span>'
+    return escape(title.removesuffix(tail).rstrip()) + "<br><em>" + italic + "</em>"
+
+
+def duration(item):
+    return f'<span class="duration">{clock}{item["minutes"]} мин</span>'
+
+
+def card(item, prefix, lead=False):
+    topic = item["topic"]
+    desc = escape(item["description"])
+    meta = f'<div class="meta"><span class="theme">{topic}</span>{duration(item)}</div>'
+    words = escape(
+        " ".join(
+            [
+                item["title"],
+                topic,
+                item["description"],
+                item["answer"],
+                *item["headings"],
+            ]
+        )
+    )
+    link = f'<a class="{"spot" if lead else "teaser"}" href="{prefix}blog/{item["slug"]}/" data-topic="{topic}" data-words="{words}">'
+    if lead:
+        return f'{link}{photo(item, prefix)}<div class="summary">{meta}<h2>{headline(item)}</h2><p>{desc}</p><span class="button accent">{book} Читать статью</span></div></a>'
+    return f"{link}{photo(item, prefix, False)}{meta}<h3>{escape(item['title'])}</h3><p>{desc}</p></a>"
+
+
+def questions(item):
+    pairs = item.get("faq") or []
+    if not pairs:
+        return ""
+    rows = []
+    for j, pair in enumerate(pairs):
+        if not pair["question"].strip() or not pair["answer"].strip():
+            raise ValueError(f"Заполните вопрос и ответ в {item['slug']}")
+        rows.append(
+            f"<details{' open' if j == 0 else ''}><summary>{escape(pair['question'])}</summary><p>{escape(pair['answer'])}</p></details>"
+        )
+    return '<div class="cases">' + "".join(rows) + "</div>"
+
+
+def checklist(items):
+    if not items:
+        return ""
+    if not isinstance(items, list) or any(not s.strip() for s in items):
+        raise ValueError("Нужен список заполненных пунктов")
+    labels = "".join(
+        f'<label><input type="checkbox"><span>{escape(s)}</span></label>' for s in items
+    )
+    return f"""<div class="check"><div class="check-top"><strong>Чек-лист</strong><span role="status" id="meter">0 из {len(items)}</span></div><div class="track"><i></i></div>{labels}<button class="text-link" id="reset">Снять отметки</button></div>"""
+
+
+def prepare(item, out, root):
+    if item.get("topic") not in categories[1:] or not item.get("cover"):
+        raise ValueError(f"Нужны обложка и рубрика в {item['slug']}")
+    media_url(item["cover"], out, root)
+    item["modified"] = date.fromisoformat(
+        str(item.get("modified") or item["date"])
+    ).isoformat()
+    if item["modified"] < item["date"]:
+        raise ValueError(f"Проверьте дату обновления в {item['slug']}")
+    body = rich(item["body"], out, root).replace(
+        "<blockquote>", '<blockquote class="note">'
+    )
+    parts = re.split(r"<h2>(.*?)</h2>", body, flags=re.DOTALL)
+    headings = [plain(h) for h in parts[1::2]]
+    if parts[0].strip() or not headings or not all(headings):
+        raise ValueError(f"Начните статью {item['slug']} с заголовка второго уровня")
+    item["headings"] = headings
+    chunks = parts[2::2]
+    if item.get("faq"):
+        target = item.get("faq_heading") or headings[-1]
+        if target not in headings:
+            raise ValueError(f"Не найден раздел для вопросов в {item['slug']}")
+        chunks[headings.index(target)] += questions(item)
+    item["sections"] = "".join(
+        f'<section id="part{j}"><h2>{escape(h)}</h2>{chunks[j]}</section>'
+        for j, h in enumerate(headings)
+    )
+    item["check"] = checklist(item.get("checklist"))
+    words = plain(item["sections"] + item["check"]).split() + item["answer"].split()
+    item["words"] = len(words)
+    item["minutes"] = max(1, ceil(len(words) / 180))
+
+
+def post(item, items):
+    topic = item["topic"]
+    toc = "".join(
+        f'<a href="#part{j}">{escape(h)}</a>' for j, h in enumerate(item["headings"])
+    )
+    updated = (
+        "Обновлено " + stamp(item["modified"])
+        if item["date"] != item["modified"]
+        else ""
+    )
+    target = TARGETS[item["service"]]
+    call = "Обсудить мой сайт" if target else "Обсудить разработку"
+    contact = (
+        "Не нашли, где теряются заявки?"
+        if topic == "Заявки"
+        else "Нужна помощь с сайтом?"
+    )
+    more = sorted([p for p in items if p != item], key=lambda p: p["topic"] != topic)[
+        :3
+    ]
+    related = ""
+    if more:
+        related = f"""<section class="wrap more related"><h2>Читайте также</h2><div class="tiles">{"".join(card(p, "../../") for p in more)}</div></section>"""
+    return f"""<div class="progress" aria-hidden="true"></div>
+    <article class="wrap"><nav class="crumbs" aria-label="Путь к статье"><a href="../">Блог</a><span>/</span><a href="../?topic={categories.index(topic)}">{topic}</a></nav>
+    <div class="opening"><div class="titleblock"><h1>{headline(item)}</h1><p>{escape(item["answer"])}</p>
+    <div class="byline"><b><span class="mark"></span>{escape(item["author"])}</b>{stamp(item["date"])}{duration(item)}</div></div>{photo(item, "../../")}</div>
+    <div class="reading"><aside class="guide"><nav aria-label="Содержание"><strong>В статье</strong>{toc}</nav>
+    <button class="print-link text-link">{printicon}Распечатать</button></aside>
+    <div class="copy">{item["sections"]}{item["check"]}
+    <p class="basis"><strong>Как проверить</strong> <br>{escape(item["basis"])}<br>Факты проверены {stamp(item["checked"])} {updated}</p>
+    <div class="closing"><h2>{contact}</h2><a href="../../{target}#request" class="button accent">{call}</a></div></div></div></article>{related}"""
+
+
+def render_blog(out, root, items, site):
+    for item in items:
+        prepare(item, out, root)
+    items.sort(
+        key=lambda i: (
+            i.get("featured") is not True,
+            -date.fromisoformat(i["date"]).toordinal(),
+            categories.index(i["topic"]),
+            i["slug"],
+        )
+    )
+    title = "Блог студии о сайтах, поиске и заявках"
+    desc = "Практические материалы для предпринимателей. Как выбрать разработчика, проверить отчёт по SEO и понять, почему сайт не приносит заявок."
+    publish(out, "blog", frame(root, title, desc, directory(items), "index"))
+    org = {
+        "@type": "Organization",
+        "name": STUDIO,
+        "url": site,
+        "@id": site + "#studio",
+    }
+    blog = {
+        "@type": "Blog",
+        "@id": site + "blog/#blog",
+        "url": site + "blog/",
+        "name": title,
+    }
+    entries = []
+    schemas = {
+        "blog/": {
+            **blog,
+            "publisher": org,
+            "blogPost": entries,
+            "image": site + items[0]["cover"][1:],
+        }
+    }
+    for item in items:
+        route = "blog/" + item["slug"] + "/"
+        url = site + route
+        publish(
+            out,
+            route,
+            frame(root, item["title"], item["description"], post(item, items), "post"),
+        )
+        ref = {
+            "@type": "BlogPosting",
+            "@id": url + "#article",
+            "url": url,
+            "headline": item["title"],
+            "datePublished": item["date"],
+        }
+        entries.append(ref)
+        crumbs = [(STUDIO, site), ("Блог", blog["url"]), (item["title"], url)]
+        schemas[route] = {
+            **ref,
+            "name": item["title"],
+            "articleSection": item["topic"],
+            "abstract": item["answer"],
+            "dateModified": item["modified"],
+            "image": site + item["cover"][1:],
+            "author": org
+            if item["author"] == STUDIO
+            else {"@type": "Person", "name": item["author"]},
+            "wordCount": item["words"],
+            "timeRequired": f"PT{item['minutes']}M",
+            "publisher": org,
+            "isPartOf": blog,
+            "mainEntityOfPage": {
+                "@type": "WebPage",
+                "@id": url,
+                "lastReviewed": item["checked"],
+                "breadcrumb": {
+                    "@type": "BreadcrumbList",
+                    "itemListElement": [
+                        {"@type": "ListItem", "position": n, "name": name, "item": link}
+                        for n, (name, link) in enumerate(crumbs, 1)
+                    ],
+                },
+            },
+        }
+    return schemas
