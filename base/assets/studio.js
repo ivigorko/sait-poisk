@@ -161,6 +161,8 @@
     try {
       const response = await fetch(form.action, {
         method: 'POST',
+        credentials: 'omit',
+        referrerPolicy: 'strict-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ offer: form.dataset.offer, page: location.pathname, contact }),
         redirect: 'error',

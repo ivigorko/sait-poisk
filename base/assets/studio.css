@@ -303,6 +303,7 @@ details p { max-width: 56ch; margin: -.35rem 2rem 1.9rem 0; }
 input { flex: 1; min-width: 0; border-radius: 5rem; padding: 1rem 1.4rem; border: 1px solid #8a8a86; font-size: 1.1rem; background: #252523; }
 input::placeholder { color: #b7b7b2; opacity: 1; }
 input[aria-invalid="true"] { border-color: #ff936f; }
+.brief .delivery { max-width: 62ch; font-size: .9rem; margin-top: .9rem; color: #cececb; }
 output { display: block; min-height: 1.5em; margin: .85rem 0 0; font-size: 1rem; color: #cececb; }
 output[data-state="invalid"], output[data-state="error"] { color: #ffa488; }
 output[data-state="success"] { color: white; }

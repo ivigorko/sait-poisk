@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
-from build_pages import SITE, build_pages
+from build_pages import LEAD_API, ROUTES, SITE, build_pages
 
 
 class PagesTest(unittest.TestCase):
@@ -25,10 +25,15 @@ class PagesTest(unittest.TestCase):
                 self.assertIn(url, urls)
                 self.assertIn(f'<link rel="canonical" href="{url}">', html)
                 self.assertNotIn("noindex", html)
-                self.assertNotIn("chatgpt.site", html)
-                self.assertNotIn("/api/leads", html)
-                self.assertNotIn('name="contact"', html)
-                self.assertIn("data-preview", html)
+                if path.parent.relative_to(out).as_posix().strip(".") in ROUTES:
+                    self.assertNotIn("chatgpt.site", html.replace(LEAD_API, ""))
+                    self.assertEqual(html.count(f'action="{LEAD_API}"'), 1)
+                    self.assertIn('name="contact"', html)
+                    self.assertNotIn("data-preview", html)
+                    self.assertIn('href="#request"', html)
+                    self.assertIn("Оставить заявку", html)
+                    for text in ["Демо", "Проверить форму", "demo@example.org"]:
+                        self.assertNotIn(text, html)
                 self.assertEqual(html.count("<h1"), 1)
                 schema = re.search(
                     r'<script type="application/ld\+json">(.*?)</script>', html

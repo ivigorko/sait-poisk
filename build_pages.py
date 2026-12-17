@@ -1,4 +1,4 @@
-"""Публичный демонстрационный стенд проекта «Сайт и поиск»."""
+"""Публичная сборка проекта «Сайт и поиск»."""
 
 import json
 import re
@@ -11,7 +11,8 @@ from xml.etree import ElementTree as ET
 from build import ROOT, SECTIONS, publish, read_entry, render_section
 
 SITE = "https://ivigorko.github.io/sait-poisk/"
-OLD = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
+ORIGINAL = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
+LEAD_API = ORIGINAL + "api/leads"
 ROUTES = ("", "pilot", "tri-mesyatsa")
 
 
@@ -31,8 +32,13 @@ def page_head(html, route):
         "isPartOf": {"@type": "WebSite", "name": "Сайт и поиск", "url": SITE},
     }
     meta = json.dumps(graph, ensure_ascii=False).replace("<", "\\u003c")
-    html = html.replace(OLD, SITE).replace(
-        "noindex,nofollow", "index,follow,max-image-preview:large"
+    html = (
+        html.replace(ORIGINAL + "assets/", SITE + "assets/")
+        .replace(
+            'property="og:url" content="' + ORIGINAL,
+            'property="og:url" content="' + SITE,
+        )
+        .replace("noindex,nofollow", "index,follow,max-image-preview:large")
     )
     html = re.sub(r'href="([^"?#]*/)index\.html', r'href="\1', html)
     return html.replace(
@@ -43,44 +49,29 @@ def page_head(html, route):
     )
 
 
-def demo_page(html, slug, sections):
+def service_page(html, slug, sections):
     home = "../" if slug else "./"
-    html = html.replace('<html lang="ru">', '<html lang="ru" data-preview>')
+    html = html.replace('action="/api/leads"', f'action="{LEAD_API}"')
     html = html.replace(
-        'method="post" action="/api/leads"', 'action="#request" autocomplete="off"'
+        'aria-describedby="feedback"', 'aria-describedby="delivery feedback"'
     )
-    html = html.replace('name="contact" ', "").replace(
-        'placeholder="+7, email или @имя"', 'placeholder="demo@example.org"'
+    html = html.replace(
+        '<output id="feedback"',
+        '<p class="delivery" id="delivery">Контакт получит студия по электронной почте через Gmail, чтобы ответить на заявку.</p><output id="feedback"',
     )
-    html = html.replace(">Оставить заявку</span>", ">Демо формы</span>").replace(
-        'class="short">Заявка', 'class="short">Демо'
-    )
-    html = html.replace("disabled>Оставить заявку", "disabled>Проверить форму")
     html = re.sub(
         r'<a class="button accent" href="#request">[^<]+</a>',
         '<a class="button accent" href="#terms">Условия и цены</a>',
         html,
         count=1,
     )
-    html = re.sub(
-        r'<a class="button accent" href="#request">[^<]+</a>',
-        '<a class="button accent" href="#request">Проверить форму</a>',
-        html,
-    )
-    html = re.sub(
-        r'<h2 id="request-title">.*?</p>',
-        """<h2 id="request-title">Как работает форма?</h2><p>Это демонстрация. Введите вымышленный контакт, например demo@example.org. Форма проверит формат в браузере. Заявки здесь не принимаются.</p>""",
-        html,
-    )
-    html = html.replace("Чтобы отправить заявку", "Чтобы проверить формат контакта")
-    html = html.replace('<p class="eyebrow">', '<p class="eyebrow">Демо · ')
     for kind in sections:
         html = html.replace(
             '<a class="text-link" href="#offer">',
             f'<a class="text-link" href="{home}{kind}/">{SECTIONS[kind]}</a><a class="text-link" href="#offer">',
         )
-    if "data-preview" not in html or "/api/leads" in html or 'name="contact"' in html:
-        raise ValueError("Проверьте изоляцию формы")
+    if html.count(f'action="{LEAD_API}"') != 1 or "data-preview" in html:
+        raise ValueError("Проверьте подключение формы")
     return html
 
 
@@ -99,7 +90,7 @@ def build_pages(out, root=ROOT):
         render_section(out, root, kind, entries)
     for slug in ROUTES:
         html = (root / "base" / slug / "index.html").read_text(encoding="utf-8")
-        publish(out, slug, demo_page(html, slug, sections))
+        publish(out, slug, service_page(html, slug, sections))
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for path in sorted(out.rglob("index.html")):
         route = path.relative_to(out).as_posix().removesuffix("index.html")
