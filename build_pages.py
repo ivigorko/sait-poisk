@@ -58,7 +58,7 @@ def demo_page(html, slug, sections):
     html = html.replace("disabled>Оставить заявку", "disabled>Проверить форму")
     html = re.sub(
         r'<a class="button accent" href="#request">[^<]+</a>',
-        '<a class="button accent" href="#examples">Смотреть примеры</a>',
+        '<a class="button accent" href="#terms">Условия и цены</a>',
         html,
         count=1,
     )
