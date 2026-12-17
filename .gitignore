@@ -1,0 +1,17 @@
+_site/
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+.ruff_cache/
+
+# Материалы для внутренней работы
+.agents/
+.specify/
+specs/
+base/docs/
+content/blog/net-zayavok.md
+content/raboty/sait-i-poisk.md
+*.pem
+*.key

@@ -1,0 +1,101 @@
+media:
+  input: media
+  output: /media
+content:
+  - name: blog
+    label: "Блог"
+    type: collection
+    path: content/blog
+    filename: "{fields.slug}.md"
+    subfolders: false
+    format: yaml-frontmatter
+    view:
+      fields: [title, status, date]
+      default: {sort: date, order: desc}
+    fields:
+      - {name: title, label: Заголовок, type: string, required: true}
+      - name: slug
+        label: Адрес
+        description: "Строчные латинские буквы и цифры через дефис. После публикации не менять."
+        type: string
+        required: true
+      - name: status
+        label: Состояние
+        type: select
+        default: draft
+        required: true
+        options:
+          values: [draft, review, published]
+      - name: date
+        label: Дата материала
+        type: date
+        required: true
+        options: {format: yyyy-MM-dd}
+      - {name: author, label: Автор или редакция, type: string, required: true}
+      - {name: description, label: Анонс для списка и поиска, type: text, required: true}
+      - {name: answer, label: Краткий ответ на вопрос читателя, type: text, required: true}
+      - name: checked
+        label: Дата проверки фактов
+        type: date
+        required: true
+        options: {format: yyyy-MM-dd}
+      - {name: basis, label: Публичный источник или способ проверки ответа, type: text, required: true}
+      - {name: cover, label: Обложка, type: image}
+      - {name: alt, label: Описание обложки, type: string}
+      - name: service
+        label: Направление
+        type: select
+        required: true
+        options:
+          values: ["Разработка", "SEO", "Первый месяц"]
+      - {name: body, label: Текст, type: rich-text, required: true}
+  - name: raboty
+    label: "Работы и кейсы"
+    type: collection
+    path: content/raboty
+    filename: "{fields.slug}.md"
+    subfolders: false
+    format: yaml-frontmatter
+    view:
+      fields: [title, status, date]
+      default: {sort: date, order: desc}
+    fields:
+      - {name: title, label: Заголовок, type: string, required: true}
+      - name: slug
+        label: Адрес
+        description: "Строчные латинские буквы и цифры через дефис. После публикации не менять."
+        type: string
+        required: true
+      - name: status
+        label: Состояние
+        type: select
+        default: draft
+        required: true
+        options:
+          values: [draft, review, published]
+      - name: date
+        label: Дата материала
+        type: date
+        required: true
+        options: {format: yyyy-MM-dd}
+      - {name: author, label: Автор или редакция, type: string, required: true}
+      - {name: description, label: Анонс для списка и поиска, type: text, required: true}
+      - {name: answer, label: Краткий ответ на вопрос читателя, type: text, required: true}
+      - name: checked
+        label: Дата проверки фактов
+        type: date
+        required: true
+        options: {format: yyyy-MM-dd}
+      - {name: cover, label: Обложка, type: image}
+      - {name: alt, label: Описание обложки, type: string}
+      - name: service
+        label: Направление
+        type: select
+        required: true
+        options:
+          values: ["Разработка", "SEO", "Первый месяц"]
+      - {name: scope, label: Проект и период, type: string, required: true}
+      - {name: result, label: Проверенный результат, type: text, required: true}
+      - {name: evidence, label: Публичный источник или описание проверки, type: text, required: true}
+      - {name: approved, label: Материалы разрешены к показу, type: boolean, default: false}
+      - {name: body, label: Текст, type: rich-text, required: true}

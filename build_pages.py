@@ -1,0 +1,130 @@
+"""Публичный демонстрационный стенд проекта «Сайт и поиск»."""
+
+import json
+import re
+import shutil
+import sys
+from html import unescape
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from build import ROOT, SECTIONS, publish, read_entry, render_section
+
+SITE = "https://ivigorko.github.io/sait-poisk/"
+OLD = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
+ROUTES = ("", "pilot", "tri-mesyatsa")
+
+
+def page_head(html, route):
+    url = SITE + route
+    title = unescape(re.search(r"<title>(.*?)</title>", html)[1])
+    description = unescape(
+        re.search(r'<meta name="description" content="([^"]*)"', html)[1]
+    )
+    graph = {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "url": url,
+        "name": title,
+        "description": description,
+        "inLanguage": "ru",
+        "isPartOf": {"@type": "WebSite", "name": "Сайт и поиск", "url": SITE},
+    }
+    meta = json.dumps(graph, ensure_ascii=False).replace("<", "\\u003c")
+    html = html.replace(OLD, SITE).replace(
+        "noindex,nofollow", "index,follow,max-image-preview:large"
+    )
+    html = re.sub(r'href="([^"?#]*/)index\.html', r'href="\1', html)
+    return html.replace(
+        "</head>",
+        f'''<link rel="canonical" href="{url}">
+  <script type="application/ld+json">{meta}</script>
+</head>''',
+    )
+
+
+def demo_page(html, slug, sections):
+    home = "../" if slug else "./"
+    html = html.replace('<html lang="ru">', '<html lang="ru" data-preview>')
+    html = html.replace(
+        'method="post" action="/api/leads"', 'action="#request" autocomplete="off"'
+    )
+    html = html.replace('name="contact" ', "").replace(
+        'placeholder="+7, email или @имя"', 'placeholder="demo@example.org"'
+    )
+    html = html.replace(">Оставить заявку</span>", ">Демо формы</span>").replace(
+        'class="short">Заявка', 'class="short">Демо'
+    )
+    html = html.replace("disabled>Оставить заявку", "disabled>Проверить форму")
+    html = re.sub(
+        r'<a class="button accent" href="#request">[^<]+</a>',
+        '<a class="button accent" href="#examples">Смотреть примеры</a>',
+        html,
+        count=1,
+    )
+    html = re.sub(
+        r'<a class="button accent" href="#request">[^<]+</a>',
+        '<a class="button accent" href="#request">Проверить форму</a>',
+        html,
+    )
+    html = re.sub(
+        r'<h2 id="request-title">.*?</p>',
+        """<h2 id="request-title">Как работает форма?</h2><p>Это демонстрация. Введите вымышленный контакт, например demo@example.org. Форма проверит формат в браузере. Заявки здесь не принимаются.</p>""",
+        html,
+    )
+    html = html.replace("Чтобы отправить заявку", "Чтобы проверить формат контакта")
+    html = html.replace('<p class="eyebrow">', '<p class="eyebrow">Демо · ')
+    for kind in sections:
+        html = html.replace(
+            '<a class="text-link" href="#offer">',
+            f'<a class="text-link" href="{home}{kind}/">{SECTIONS[kind]}</a><a class="text-link" href="#offer">',
+        )
+    if "data-preview" not in html or "/api/leads" in html or 'name="contact"' in html:
+        raise ValueError("Проверьте изоляцию формы")
+    return html
+
+
+def build_pages(out, root=ROOT):
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        raise ValueError("Нужен пустой каталог")
+    shutil.copytree(root / "base/assets", out / "assets")
+    sections = []
+    for kind in SECTIONS:
+        entries = [read_entry(p) for p in (root / "content" / kind).glob("*.md")]
+        entries = [entry for entry in entries if entry is not None]
+        if not entries:
+            continue
+        sections.append(kind)
+        render_section(out, root, kind, entries)
+    for slug in ROUTES:
+        html = (root / "base" / slug / "index.html").read_text(encoding="utf-8")
+        publish(out, slug, demo_page(html, slug, sections))
+    sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for path in sorted(out.rglob("index.html")):
+        route = path.relative_to(out).as_posix().removesuffix("index.html")
+        html = path.read_text(encoding="utf-8")
+        for missing in SECTIONS.keys() - set(sections):
+            html = re.sub(
+                r'<a href="(?:\.\./)+' + missing + r'/index\.html">[^<]*</a>', "", html
+            )
+        html = page_head(html, route)
+        path.write_text(html, encoding="utf-8")
+        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE + route
+    ET.ElementTree(sitemap).write(
+        out / "sitemap.xml", encoding="utf-8", xml_declaration=True
+    )
+    (out / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8"
+    )
+    (out / "404.html").write_text(
+        f'''<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Страница не найдена | Сайт и поиск</title><link rel="stylesheet" href="{SITE}assets/studio.css">
+<main class="wrap chapter"><h1>Страница не найдена</h1><a class="button accent" href="{SITE}">На главную</a></main></html>''',
+        encoding="utf8",
+    )
+
+
+if __name__ == "__main__":
+    build_pages(Path(sys.argv[1]))

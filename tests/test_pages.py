@@ -1,0 +1,48 @@
+import json
+import re
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urljoin, urlsplit
+from xml.etree import ElementTree as ET
+
+from build_pages import SITE, build_pages
+
+
+class PagesTest(unittest.TestCase):
+    def test_public(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            build_pages(out)
+            xml = ET.parse(out / "sitemap.xml")
+            urls = {node.text for node in xml.findall(".//{*}loc")}
+            self.assertTrue({SITE, SITE + "pilot/", SITE + "tri-mesyatsa/"} <= urls)
+            self.assertIn(SITE + "sitemap.xml", (out / "robots.txt").read_text("utf8"))
+            self.assertEqual(len(urls), len(list(out.rglob("index.html"))))
+            for path in out.rglob("index.html"):
+                html = path.read_text("utf8")
+                url = SITE + path.relative_to(out).as_posix().removesuffix("index.html")
+                self.assertIn(url, urls)
+                self.assertIn(f'<link rel="canonical" href="{url}">', html)
+                self.assertNotIn("noindex", html)
+                self.assertNotIn("chatgpt.site", html)
+                self.assertNotIn("/api/leads", html)
+                self.assertNotIn('name="contact"', html)
+                self.assertIn("data-preview", html)
+                self.assertEqual(html.count("<h1"), 1)
+                schema = re.search(
+                    r'<script type="application/ld\+json">(.*?)</script>', html
+                )[1]
+                self.assertEqual(json.loads(schema)["url"], url)
+                for link in re.findall(r'(?:href|src|srcset)="([^"]+)"', html):
+                    target = urlsplit(urljoin(url, link))
+                    if target.netloc != urlsplit(SITE).netloc:
+                        continue
+                    self.assertTrue(target.path.startswith(urlsplit(SITE).path), link)
+                    dest = out / target.path.removeprefix(urlsplit(SITE).path)
+                    if dest.is_dir():
+                        dest = dest / "index.html"
+                    self.assertTrue(dest.is_file(), link)
+                    if target.fragment:
+                        self.assertIn(f'id="{target.fragment}"', dest.read_text("utf8"))
+            self.assertIn("noindex", (out / "404.html").read_text("utf8"))
