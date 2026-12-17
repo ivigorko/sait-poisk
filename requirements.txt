@@ -1,3 +1,8 @@
 markdown-it-py==4.2.0
 mdurl==0.1.2
 PyYAML==6.0.3
+beautifulsoup4==4.14.3
+markdownify==1.2.2
+six==1.17.0
+soupsieve==2.8.1
+typing_extensions==4.15.0

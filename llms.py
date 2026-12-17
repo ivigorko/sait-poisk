@@ -1,0 +1,247 @@
+"""Публикация двух Markdown-файлов из готовых общедоступных страниц."""
+
+import re
+from dataclasses import dataclass
+from html import escape
+from urllib.parse import urljoin, urlsplit
+from xml.etree import ElementTree as ET
+
+from bs4 import BeautifulSoup
+from markdown_it import MarkdownIt
+from markdownify import markdownify
+
+
+def line(value):
+    return " ".join(value.split())
+
+
+def label(value):
+    return re.sub(r"([\\\[\]*_])", r"\\\1", escape(line(value), quote=False))
+
+
+def text(node):
+    return label(node.get_text(" ", strip=True))
+
+
+def convert(node):
+    return markdownify(
+        str(node), heading_style="ATX", bullets="-", escape_misc=False
+    ).strip()
+
+
+@dataclass(frozen=True)
+class Page:
+    url: str
+    title: str
+    description: str
+    body: str
+
+    def link(self):
+        return f"- [{self.title}]({self.url}): {self.description}"
+
+    def section(self):
+        return f"## [{self.title}]({self.url})\n\n{self.body}"
+
+
+def service(doc, url, examples):
+    price = text(doc.select_one(".price strong"))
+    intro = doc.select_one(".hero-copy")
+    blocks = [
+        label(intro.h1.get_text()),
+        text(intro.select_one(".intro")),
+        f"**{price}**. {text(intro.select_one('.price span'))}",
+    ]
+    for sel in ("#included", "#examples", "#terms", "#faq", "#request"):
+        section = doc.select_one(sel)
+        blocks.append("### " + text(section.h2))
+        if sel == "#included":
+            blocks.append(text(section.select_one(".section-copy p")))
+        if sel == "#examples":
+            signature = line(section.get_text(" ", strip=True))
+            if signature in examples:
+                blocks.append(
+                    f"[Примеры страниц и проверки заявок]({examples[signature]}#examples)"
+                )
+                continue
+            examples[signature] = url
+            for story in section.select("article.example"):
+                blocks.append("#### " + text(story.h3))
+                blocks.append(f"Запрос «{text(story.select_one('.query'))}».")
+                for tag in story.select(".story p, .story h4"):
+                    blocks.append(("##### " if tag.name == "h4" else "") + text(tag))
+        if sel == "#terms":
+            blocks.extend(
+                ["#### " + text(section.h3), text(section.select_one(".quote-copy p"))]
+            )
+            for link in section.select("a.other"):
+                blocks.append(
+                    f"[{text(link.strong)}]({link['href']}) — {text(link.select('span')[1])}"
+                )
+        if sel == "#request":
+            blocks.extend(
+                [
+                    text(section.select_one(".section-copy p")),
+                    f"[Оставить заявку]({url}#request)",
+                ]
+            )
+        for detail in section.select("details"):
+            blocks.append("#### " + text(detail.summary))
+            blocks.extend(convert(p) for p in detail.select("p"))
+    return price, "\n\n".join(blocks)
+
+
+def article(doc):
+    head = doc.select_one(".titleblock")
+    copy = doc.select_one(".copy")
+    blocks = [
+        text(head.p),
+        f"{text(head.select_one('.byline b'))} · {text(head.time)} · {text(doc.select('.crumbs a')[-1])}",
+    ]
+    for section in copy.select("section"):
+        for summary in section.select("summary"):
+            summary.name = "h3"
+        for h in section.select("h2,h3,h4,h5"):
+            h.name = "h" + str(int(h.name[1]) + 1)
+        blocks.append(convert(section))
+    checks = copy.select(".check label")
+    if checks:
+        blocks.extend(["### Чек-лист", "\n".join("- " + text(c) for c in checks)])
+    blocks.append(convert(copy.select_one(".basis")))
+    return "\n\n".join(blocks)
+
+
+def page_data(path, url, route, examples):
+    doc = BeautifulSoup(path.read_text("utf8"), "html.parser")
+    if (
+        doc.select_one('link[rel="canonical"]')["href"] != url
+        or "noindex" in doc.select_one('meta[name="robots"]')["content"].lower()
+    ):
+        raise ValueError(f"Недоступная для индексации страница {url}")
+    title = label(doc.title.get_text().removesuffix(" | Сайт и поиск"))
+    description = label(doc.select_one('meta[name="description"]')["content"])
+    for el in doc.select(
+        "script,style,svg,form,button,.lead-confirmation,.index[aria-hidden],summary .index"
+    ):
+        el.decompose()
+    for tag in doc.select("a[href], img[src]"):
+        attr = "href" if tag.name == "a" else "src"
+        tag[attr] = urljoin(url, tag[attr])
+    if route.startswith("blog/"):
+        body = article(doc)
+    elif route.startswith("raboty/"):
+        content = doc.select_one("main article")
+        for el in content.select("h1, a.label, a.button"):
+            el.decompose()
+        for h in content.select("h2,h3,h4,h5"):
+            h.name = "h" + str(int(h.name[1]) + 1)
+        body = convert(content)
+    else:
+        price, body = service(doc, url, examples)
+        if price not in description:
+            description += f" Стоимость — {price[0].lower() + price[1:]}."
+    if not title or not description or not body.strip():
+        raise ValueError(f"Неполная страница {url}")
+    return Page(url, title, description, body.replace("\xa0", " "))
+
+
+def validate_files(out, site):
+    urls = [e.text for e in ET.parse(out / "sitemap.xml").findall(".//{*}loc")]
+    expected = {
+        site + p.relative_to(out).as_posix().removesuffix("index.html")
+        for p in out.rglob("index.html")
+    }
+    if len(set(urls)) != len(urls) or site not in urls or set(urls) != expected:
+        raise ValueError("Проверьте адреса карты сайта")
+    for filename in ("llms.txt", "llms-full.txt"):
+        raw = (out / filename).read_text("utf8")
+        if filename == "llms.txt" and f"]({site}llms-full.txt)" not in raw:
+            raise ValueError("Нет ссылки на llms-full.txt")
+        tokens = MarkdownIt().parse(raw)
+        if (
+            not raw.startswith("# Сайт и поиск\n\n> ")
+            or "\ufffd" in raw
+            or "\x00" in raw
+        ):
+            raise ValueError(f"Недопустимый формат {filename}")
+        listed = []
+        for i, tok in enumerate(tokens):
+            if tok.type != "inline":
+                continue
+            for child in tok.children or []:
+                if child.type not in ("link_open", "image"):
+                    continue
+                href = child.attrGet("href" if child.type == "link_open" else "src")
+                target = urlsplit(href)
+                if target.scheme != "https" or not target.netloc:
+                    raise ValueError(f"Неполный адрес в {filename} — {href}")
+                if target.netloc == urlsplit(site).netloc:
+                    relative = target.path.removeprefix(urlsplit(site).path)
+                    if (
+                        not target.path.startswith(urlsplit(site).path)
+                        or ".." in relative.split("/")
+                        or not (
+                            out
+                            / relative
+                            / ("index.html" if target.path.endswith("/") else "")
+                        ).is_file()
+                    ):
+                        raise ValueError(f"Битая ссылка в {filename} — {href}")
+                if (
+                    filename == "llms.txt"
+                    and href not in (site + "llms-full.txt", site + "sitemap.xml")
+                ) or (filename == "llms-full.txt" and tokens[i - 1].tag == "h2"):
+                    listed.append(href)
+        if sorted(listed) != sorted(urls):
+            raise ValueError(f"Состав {filename} расходится с картой сайта")
+        if filename == "llms-full.txt":
+            parts = raw.split("\n## ")[1:]
+            if len(parts) != len(urls) or any(
+                not part.partition("\n")[2].strip() for part in parts
+            ):
+                raise ValueError("Пустой или лишний раздел llms-full.txt")
+
+
+def build_llms(out, site, routes, sections):
+    header = "# Сайт и поиск\n\n> Студия создаёт сайты для бизнеса и продвигает их в поиске. Для действующих сайтов можно заказать месяц работы без обязательного продления."
+    short = [header]
+    full = [header]
+    examples = {}
+    services = [
+        page_data(out / r / "index.html", site + r + ("/" if r else ""), r, examples)
+        for r in routes
+    ]
+    groups = {"Услуги": services}
+    for kind, name in sections.items():
+        folder = out / kind
+        if not (folder / "index.html").exists():
+            continue
+        index = BeautifulSoup((folder / "index.html").read_text("utf8"), "html.parser")
+        entries = []
+        for link in index.select("a[data-topic],a.item"):
+            url = urljoin(site + kind + "/", link["href"])
+            route = url.removeprefix(site)
+            if not re.fullmatch(kind + r"/[a-z0-9-]+/", route):
+                raise ValueError(f"Неизвестный адрес материала {url}")
+            entries.append(page_data(out / route / "index.html", url, route, examples))
+        desc = label(index.select_one('meta[name="description"]')["content"])
+        listing = Page(
+            site + kind + "/",
+            name,
+            desc,
+            desc + "\n\n" + "\n".join(e.link() for e in entries),
+        )
+        groups[name] = [listing, *entries]
+    for name, pages in groups.items():
+        short.extend(["## " + name, "\n".join(p.link() for p in pages)])
+        full.extend(p.section() for p in pages)
+    short.extend(
+        [
+            "## Дополнительно",
+            f"- [Полные тексты страниц]({site}llms-full.txt)\n- [Карта сайта]({site}sitemap.xml)",
+        ]
+    )
+    for filename, blocks in [("llms.txt", short), ("llms-full.txt", full)]:
+        (out / filename).write_text(
+            "\n\n".join(blocks) + "\n", encoding="utf8", newline="\n"
+        )
+    validate_files(out, site)

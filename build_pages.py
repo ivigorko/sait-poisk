@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 
 from blog import render_blog
 from build import ROOT, SECTIONS, publish, read_entry, render_section
+from llms import build_llms
 
 SITE = "https://saitipoisk.ru/"
 ORIGINAL = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
@@ -133,6 +134,7 @@ def build_pages(out, root=ROOT):
     (out / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8"
     )
+    build_llms(out, SITE, ROUTES, SECTIONS)
     (out / "404.html").write_text(
         f'''<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
