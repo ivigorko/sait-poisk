@@ -286,14 +286,20 @@
     }});
   }
 
+  function prepareChapters() {
+    if (tailFrame) cancelAnimationFrame(tailFrame);
+    tailFrame=0;
+    if (tail || !active()) return;
+    tail=gsap.context(function(){chapters();drawTrail();});
+    ScrollTrigger.refresh();
+  }
   function ensureChapters() {
-    if (tail || !active() || tailFrame) return;
-    tailFrame=requestAnimationFrame(function(){
-      tailFrame=0;
-      if (!active()) return;
-      tail=gsap.context(function(){chapters();drawTrail();});
-      ScrollTrigger.refresh();
-    });
+    if (!tail && active() && !tailFrame) tailFrame=requestAnimationFrame(prepareChapters);
+  }
+  function beforeAnchor() {
+    cancelDemo();
+    // Пересчёт позиций должен закончиться до начала прокрутки по ссылке.
+    prepareChapters();
   }
   function reflow() {
     if (tailFrame) cancelAnimationFrame(tailFrame);
@@ -344,7 +350,7 @@
     reduce.addEventListener('change',function(){if(init)init.progress(1); reflow();});
     minHeight.addEventListener('change',function(){resize(true);});
     for (const element of all('details')) element.addEventListener('toggle',function(){resize(true);});
-    for (const link of all('a[href^="#"]')) link.addEventListener('click',ensureChapters);
+    for (const link of all('a[href^="#"]')) link.addEventListener('click',beforeAnchor);
     for (const choice of all('.choices button')) {
       choice.addEventListener('click',function(){
         if (!active()) return;
