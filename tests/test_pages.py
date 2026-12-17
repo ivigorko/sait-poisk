@@ -25,6 +25,13 @@ class PagesTest(unittest.TestCase):
                 self.assertIn(url, urls)
                 self.assertIn(f'<link rel="canonical" href="{url}">', html)
                 self.assertNotIn("noindex", html)
+                head = html.split("</head>")[0]
+                self.assertEqual(html.count('src="/assets/metrika.js"'), 1)
+                self.assertIn('<script defer src="/assets/metrika.js"></script>', head)
+                self.assertEqual(
+                    head.count('<meta name="yandex-verification" content="1b113aea3d9ff181">'),
+                    int(url == SITE),
+                )
                 if path.parent.relative_to(out).as_posix().strip(".") in ROUTES:
                     self.assertNotIn("chatgpt.site", html.replace(LEAD_API, ""))
                     self.assertEqual(html.count(f'action="{LEAD_API}"'), 1)

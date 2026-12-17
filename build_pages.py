@@ -63,9 +63,14 @@ def page_head(html, route, extra=None):
         .replace("noindex,nofollow", "index,follow,max-image-preview:large")
     )
     html = re.sub(r'href="([^"?#]*/)index\.html', r'href="\1', html)
+    verification = (
+        '<meta name="yandex-verification" content="1b113aea3d9ff181">' if not route else ""
+    )
     return html.replace(
         "</head>",
         f'''<link rel="canonical" href="{url}">
+  {verification}
+  <script defer src="/assets/metrika.js"></script>
   <script type="application/ld+json">{meta}</script>
 </head>''',
     )
