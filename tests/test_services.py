@@ -28,11 +28,11 @@ class StudioTest(unittest.TestCase):
         for slug, parent in [
             (NEW, None),
             (SEO, None),
-            ("tri-mesyatsa", NEW),
+            ("tri-mesyatsa", None),
             ("pilot", SEO),
         ]:
             doc = self.docs[slug]
-            trail = doc.select_one(".opening header .mast + nav.pathline")
+            trail = doc.select_one(".opening > nav.pathline")
             self.assertIsNotNone(trail, slug)
             expected = ["/"] + ([f"/{parent}/"] if parent else [])
             self.assertEqual([a["href"] for a in trail.select("a")], expected)
@@ -69,16 +69,17 @@ class StudioTest(unittest.TestCase):
             self.assertEqual(
                 objects["WebSite"]["publisher"]["@id"], objects["Organization"]["@id"]
             )
-            if slug in (NEW, SEO):
+            if slug in (NEW, SEO, "tri-mesyatsa"):
                 self.assertEqual(
                     objects["Service"]["provider"]["@id"], SITE + "#studio"
                 )
                 self.assertEqual(
                     objects["BreadcrumbList"]["itemListElement"][-1]["item"], url
                 )
-                self.assertEqual("offers" in objects["Service"], slug == NEW)
-                if slug == NEW:
-                    self.assertEqual(objects["Service"]["offers"]["price"], "390000")
+                self.assertEqual(
+                    objects["Service"]["offers"]["price"],
+                    {NEW: "390000", SEO: "65000", "tri-mesyatsa": "195000"}[slug],
+                )
             if doc.select("#faq details"):
                 markup = objects["FAQPage"]["mainEntity"]
                 self.assertEqual(
@@ -96,7 +97,7 @@ class StudioTest(unittest.TestCase):
         home = self.docs[""]
         self.assertEqual(
             [link["href"] for link in home.select(".actions a")],
-            ["/" + NEW + "/", "/" + SEO + "/"],
+            ["/" + NEW + "/#included", "/" + SEO + "/"],
         )
         self.assertEqual(len(home.select(".price-options button")), 3)
         for option in home.select(".price-options button"):
@@ -123,11 +124,27 @@ class StudioTest(unittest.TestCase):
                 if len(self.docs) > 7:
                     self.assertTrue(doc.select(".teaser"))
 
+    def test_offer_navigation(self):
+        home = self.docs[""]
+        self.assertEqual(home.select_one(".actions a").text, "Что входит в SEO")
+        self.assertEqual(
+            [x.text for x in home.select(".price-options button")],
+            ["Полгода", "3 месяца", "Сайт уже есть"],
+        )
+        icons = {link["href"]: link.svg.path["d"] for link in home.select(".formats a")}
+        icons["/pilot/"] = icons[f"/{SEO}/"]
+        for path, icon in icons.items():
+            doc = self.docs[path.strip("/")]
+            self.assertEqual(doc.select_one(".selected svg path")["d"], icon)
+            for link in doc.select("a.other"):
+                target = urlsplit(link["href"]).path
+                self.assertEqual(link.svg.path["d"], icons[target])
+
     def test_action_destinations(self):
         home = self.docs[""]
         self.assertEqual(
             [a["href"] for a in home.select(".plan a")],
-            [f"/{NEW}/#included", f"/{SEO}/#terms", "/tri-mesyatsa/#terms"],
+            [f"/{NEW}/#included", "/tri-mesyatsa/#included", f"/{SEO}/#included"],
         )
         self.assertEqual(
             self.docs[NEW].select_one("#included h2").get_text(strip=True),
@@ -137,7 +154,7 @@ class StudioTest(unittest.TestCase):
             doc = self.docs[slug]
             self.assertEqual(
                 [a["href"] for a in doc.select(".actions a")],
-                ["#request" if slug in (NEW, SEO) else "#terms", "#included"],
+                ["#request", "#included"],
             )
             for link in doc.select(".header-cta, .fee a"):
                 self.assertEqual(link["href"], "#request")
@@ -148,3 +165,44 @@ class StudioTest(unittest.TestCase):
                 for link in doc.select(".closing a,.copy section a"):
                     if "состав пакета" in link.get_text():
                         self.assertEqual(link["href"], f"../../{NEW}/#included")
+
+    def test_seo_terms_across_pages(self):
+        self.assertEqual(self.docs[""].h1.get_text(), "Сайт, который легко найти.")
+        for slug in ("", NEW, "tri-mesyatsa", SEO, "pilot"):
+            doc = self.docs[slug]
+            self.assertFalse(doc.select("input[type=checkbox], .accept"), slug)
+            self.assertIsNotNone(doc.select_one("body > header .mast"), slug)
+            hero = " ".join(doc.select_one(".hero-copy").stripped_strings).replace(
+                "\xa0", " "
+            )
+            if slug:
+                pricing = hero
+            else:
+                self.assertIsNone(doc.select_one(".hero .price"))
+                self.assertNotIn("₽", hero)
+                pricing = (
+                    doc.select_one("#terms #plan-0")
+                    .get_text(" ", strip=True)
+                    .replace("\xa0", " ")
+                )
+            self.assertIn("65 000 ₽ в месяц", pricing)
+            if slug in ("", NEW, "tri-mesyatsa"):
+                self.assertIn("сайт в подарок", hero)
+                self.assertIn(
+                    "195 000 ₽" if slug == "tri-mesyatsa" else "390 000 ₽", pricing
+                )
+                self.assertIn("сразу за весь срок", doc.select_one("#faq").get_text())
+            self.assertNotRegex(
+                doc.get_text(),
+                r"(?i)по смете|после оценки сайта|рассчитаем отдельно|стоимость зависит от объёма",
+            )
+        for slug, doc in self.docs.items():
+            if slug.startswith("raboty"):
+                continue
+            for key in [NEW, "tri-mesyatsa", SEO]:
+                self.assertTrue(doc.select_one(f'.mast .menu a[href$="/{key}/"]'), slug)
+        for filename in ("llms.txt", "llms-full.txt"):
+            content = (self.out / filename).read_text("utf8")
+            self.assertIn("195 000 ₽", content)
+            self.assertIn("лендинг", content.lower())
+            self.assertNotIn("Первый месяц по смете", content)

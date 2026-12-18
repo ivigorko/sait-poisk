@@ -2,9 +2,10 @@
 
 (function () {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const mobile = window.matchMedia('(max-width: 760px)');
+  const mobile = window.matchMedia('(max-width: 1024px)');
   const menu = document.getElementById('menu');
   const menuButton = document.querySelector('.menu-button');
+  const services = menu.querySelector('.service-menu');
   const choices = document.querySelector('.choices');
   const buttons = Array.from(choices?.querySelectorAll('button') || []);
   const panels = Array.from(document.querySelectorAll('[data-example]'));
@@ -19,6 +20,7 @@
   const headline = document.querySelector('.search-sample span');
 
   function setMenu(open) {
+    if (services) services.open = false;
     menuButton.hidden = !mobile.matches;
     menuButton.setAttribute('aria-expanded', String(open));
     menu.hidden = mobile.matches && !open;
@@ -28,13 +30,13 @@
 
   function movingHighlight(nav) {
     if (!nav) return;
-    const links = Array.from(nav.querySelectorAll('a'));
     const formats = nav.parentElement.classList.contains('formats');
-    const current = nav.querySelector('[aria-current]');
+    const links = Array.from(nav.querySelectorAll(formats ? 'a' : ':scope > a, .service-toggle'));
+    const current = nav.querySelector(formats ? '[aria-current]' : ':scope > [aria-current], .is-current .service-toggle');
     let hovered;
     let focused;
     function place() {
-      const item = hovered || focused || current;
+      const item = hovered || focused || (!formats && services?.open && services.firstElementChild) || current;
       if (!item || (mobile.matches && !formats)) {
         nav.classList.remove('lit');
         return;
@@ -57,6 +59,7 @@
       link.addEventListener('blur', function () { focused = null; place(); });
     }
     nav.addEventListener('pointerleave', function () { hovered = null; place(); });
+    if (!formats) services?.addEventListener('toggle', place);
     window.addEventListener('resize', place);
     document.fonts.ready.then(place);
     place();
@@ -66,18 +69,25 @@
   mobile.addEventListener('change', function () { setMenu(false); });
   menuButton.addEventListener('click', function () {
     setMenu(menuButton.getAttribute('aria-expanded') !== 'true');
-    if (!menu.hidden) menu.querySelector('a').focus({ preventScroll: true });
+    if (!menu.hidden) menu.querySelector('.service-toggle, a').focus({ preventScroll: true });
   });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && menu.classList.contains('open')) {
+    if (event.key !== 'Escape') return;
+    if (services?.open) {
+      services.open = false;
+      services.firstElementChild.focus();
+    } else if (menu.classList.contains('open')) {
       setMenu(false);
       menuButton.focus();
     }
   });
   document.addEventListener('click', function (event) {
+    if (services?.contains(event.target) && !event.target.closest('a')) return;
+    if (services?.open) services.open = false;
     if (menu.classList.contains('open') && !menuButton.contains(event.target)) setMenu(false);
   });
   document.addEventListener('focusin', function (event) {
+    if (services?.open && !services.contains(event.target)) services.open = false;
     if (menu.classList.contains('open') && !menuButton.contains(event.target) &&
         !menu.contains(event.target)) setMenu(false);
   });

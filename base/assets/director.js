@@ -15,7 +15,7 @@
   const frame = one('.film');
   const query = one('.visual .search-sample');
   const flight = one('.flight');
-  const skip = one('.skip-film');
+  const formats = one('.formats');
   const narrow = window.matchMedia('(max-width:760px)');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const minHeight = window.matchMedia('(min-height:450px)');
@@ -89,14 +89,14 @@
       },
       onComplete:function() {
         cancelDemo();
-        if (journey.classList.contains('rolling')) skip.focus({preventScroll:true});
+        formats.focus({preventScroll:true});
       }
     });
     if (start>5) demo.to(proxy,{value:start,duration:.65,ease:'power1.inOut'});
     for (const [part,duration,delay] of targets) {
       demo.to(proxy,{value:start+run*part,duration:duration,delay:delay,ease:'sine.inOut'});
     }
-    demo.to(proxy,{value:start+run+one('.formats').offsetHeight+12,duration:.85,ease:'power1.inOut'});
+    demo.to(proxy,{value:start+run+formats.offsetHeight+12,duration:.85,ease:'power1.inOut'});
     stop.focus({preventScroll:true});
   }
   stop.addEventListener('click',function(){
@@ -117,7 +117,6 @@
   window.addEventListener('keydown',function(event){
     if (demo && (event.key==='Escape'||event.key==='Tab'||event.key==='PageUp'||event.key==='PageDown'||event.key==='Home'||event.key==='End'||event.key.startsWith('Arrow'))) cancelDemo();
   });
-  skip.addEventListener('click',cancelDemo);
   document.addEventListener('visibilitychange',function(){
     if (document.hidden && demo && !demo.paused()) stop.click();
   });
@@ -136,7 +135,6 @@
     journey.classList.toggle('rolling', rolling);
     journey.classList.toggle('navigable', past);
     if (opening.inert !== past) opening.inert = past;
-    skip.tabIndex = past ? 0 : -1;
   }
   function stage() {
     const area = frame.getBoundingClientRect();
@@ -161,7 +159,7 @@
     const topSize = Math.min(mock.w * (small ? .89 : .58) / qWidth, mock.h * .092 / qHeight, 1.08);
     const home = function (x,y,scale) { return {x:x-qWidth/2, y:y-qHeight/2, scale:scale}; };
     const animation = gsap.timeline({paused:true, defaults:{ease:move}});
-    const content = all('.opening header, .hero .eyebrow, h1 > span, h1 > em, .hero .intro, .price, .actions, .cue');
+    const content = all('.opening .pathline, .hero .eyebrow, h1 > span, h1 > em, .hero .intro, .price, .actions, .cue');
     gsap.set(flight, home(start.x,start.y, start.w/qWidth));
     gsap.set('.press-ring', {x:action.x-22, y:action.y-22});
     gsap.set('.ink-iris', {clipPath:circle(action.x,action.y,0)});
@@ -364,7 +362,7 @@
     window.addEventListener('resize',function(){ resize(false); },{passive:true});
     reduce.addEventListener('change',function(){if(init)init.progress(1); reflow();});
     minHeight.addEventListener('change',function(){resize(true);});
-    for (const element of all('details')) element.addEventListener('toggle',function(){resize(true);});
+    for (const element of all('main details')) element.addEventListener('toggle',function(){resize(true);});
     for (const link of all('a[href^="#"]')) link.addEventListener('click',beforeAnchor);
     for (const choice of all('.choices button')) {
       choice.addEventListener('click',function(){

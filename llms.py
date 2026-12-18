@@ -54,8 +54,7 @@ def service(doc, url, examples):
     ]
     if price:
         blocks.append(f"**{price}**. {text(intro.select_one('.price span'))}")
-    else:
-        blocks.extend(convert(a) for a in intro.select(".actions a"))
+    blocks.extend(convert(a) for a in intro.select(".actions a"))
     for sel in ("#included", "#examples", "#terms", "#faq", "#request"):
         section = doc.select_one(sel)
         blocks.append("### " + text(section.h2))
@@ -95,14 +94,6 @@ def service(doc, url, examples):
                 blocks.append(
                     f"[{text(link.strong)}]({link['href']}) — {text(link.select('span')[1])}"
                 )
-        if sel == "#terms" and (extra := doc.select_one(".accept")):
-            blocks.extend(
-                [
-                    "### " + text(extra.h2),
-                    text(extra.p),
-                    "\n".join("- " + text(item) for item in extra.select("label")),
-                ]
-            )
         if sel == "#request":
             blocks.extend(
                 [
@@ -239,7 +230,7 @@ def validate_files(out, site):
 
 
 def build_llms(out, site, routes, sections):
-    header = "# Сайт и поиск\n\n> Студия «Сайт и поиск» создаёт сайты с SEO и продвигает действующие сайты. Работаем удалённо по всей России. Для действующих сайтов можно заказать месяц работы без обязательного продления."
+    header = "# Сайт и поиск\n\n> SEO-продвижение по всей России за 65 000 ₽ в месяц. При договоре на 6 месяцев (390 000 ₽) дарим многостраничный сайт, на 3 месяца (195 000 ₽) — лендинг или сайт-визитку. Интернет-магазин не входит. Можно платить помесячно или сразу за весь срок. Для действующего сайта можно начать с одного месяца, аудит включён."
     short = [header]
     full = [header]
     examples = {}

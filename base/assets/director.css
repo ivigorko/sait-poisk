@@ -1,5 +1,5 @@
 /* Сцену включаем только после загрузки движка. Прокрутка остаётся нативной. */
-.film, .cue, .skip-film, .trail, .end-orbit { display: none; }
+.film, .cue, .trail, .end-orbit { display: none; }
 .hero-copy, .visual, .search-sample, .example:not([hidden]) { animation: none; }
 .film { pointer-events: none; }
 
@@ -184,7 +184,7 @@
     pointer-events: none;
     visibility: hidden;
   }
-  .directing .navigable .controls, .playing .controls { visibility: visible; }
+  .playing .controls { visibility: visible; }
 
   .directing .controls > * {
     display: inline-flex;
@@ -199,16 +199,13 @@
     font-weight: 580;
     pointer-events: auto;
   }
-  .directing .skip-film { margin-left: auto; }
-  .playing .skip-film { opacity: 0; visibility: hidden; }
-  .playing .navigable .skip-film { opacity: 1; visibility: visible; }
   .playing .pause-story { outline-offset: -3px; }
   .controls .icon { width: 1rem; height: 1rem; }
   .paused .controls svg:first-child, html:not(.paused) .controls svg:nth-child(2) { display: none; }
   .directing .cue { gap: .8rem; }
   .play-story { display: inline-flex; gap: .6rem; align-items: center; padding-block: .35rem; min-height: 44px; color: var(--ink); font-weight: 580; }
   .play-story .icon { width: 2rem; height: 2rem; background: var(--hot); color: var(--ink); border-radius: 50%; padding: .56rem; }
-  .play-story:hover .icon { transform: scale(1.09); }
+  .play-story:hover .icon { background: #ff7248; }
   .directing .rolling .iris { display: block; position: absolute; inset: auto 0 0; height: 100svh; z-index: -1; background: var(--hot); }
   .directing .rolling:not(.navigable) .opening :is(a,button) { pointer-events: auto; }
   .directing .navigable .opening { visibility: hidden; }

@@ -5,7 +5,14 @@
   const picker = document.querySelector('.pick');
   if (picker) {
     const buttons = Array.from(picker.querySelectorAll('button'));
+    const rows = document.querySelectorAll('#compare tr');
     function choose(selected, animate) {
+      const column = buttons.indexOf(selected) + 1;
+      for (const row of rows) {
+        for (const cell of row.cells) {
+          cell.toggleAttribute('data-selected', cell.cellIndex === column);
+        }
+      }
       for (const button of buttons) {
         const panel = document.getElementById(button.getAttribute('aria-controls'));
         const active = selected === button;

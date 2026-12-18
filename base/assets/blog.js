@@ -8,24 +8,39 @@
   };
   const menu = one(".menu");
   const menuButton = one(".menu-button");
+  const services = one(".service-menu");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   function setOpen(open) {
+    if (services) services.open = false;
     menuButton.setAttribute("aria-expanded", String(open));
     menu.classList.toggle("open", open);
   }
+  window.matchMedia("(max-width: 1024px)").addEventListener("change", function () {
+    setOpen(false);
+  });
+  document.addEventListener("focusin", function (event) {
+    if (services?.open && !services.contains(event.target)) services.open = false;
+    if (!menu.contains(event.target) && !menuButton.contains(event.target)) setOpen(false);
+  });
   menuButton.onclick = function () {
     setOpen(!menu.classList.contains("open"));
+    if (menu.classList.contains("open")) menu.querySelector(".service-toggle, a").focus({preventScroll:true});
   };
   document.addEventListener("click", function (e) {
+    if (services?.contains(e.target) && !e.target.closest("a")) return;
     if (!menuButton.contains(e.target)) setOpen(false);
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && menu.classList.contains("open")) {
+    if (e.key !== "Escape") return;
+    if (services?.open) {
+      services.open = false;
+      services.firstElementChild.focus();
+    } else if (menu.classList.contains("open")) {
       setOpen(false);
       menuButton.focus();
     }
   });
-  for (const a of all(".menu a")) {
+  for (const a of all(".menu > a, .service-toggle")) {
     a.addEventListener("pointerenter", function () {
       menu.style.setProperty("--x", a.offsetLeft - 13 + "px");
       menu.style.setProperty("--w", a.offsetWidth + 26 + "px");
@@ -163,7 +178,7 @@
     };
     let closed = [];
     window.addEventListener("beforeprint", function () {
-      closed = all("details:not([open])");
+      closed = all("main details:not([open])");
       closed.forEach(function (el) {
         el.open = true;
       });

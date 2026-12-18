@@ -6,7 +6,7 @@ from html import escape, unescape
 from math import ceil
 
 from build import media_url, publish, rich
-from services import NEW, SEO
+from offers import MONTH, NEW, SEO, TOTAL
 
 STUDIO = "Сайт и поиск"
 categories = ["Все статьи", "Разработка", "SEO", "Поиск с ИИ", "Заявки"]
@@ -46,14 +46,13 @@ def frame(root, title, desc, body, kind):
     brand = re.search(r'<a class="brand".*?</a>', source, re.DOTALL)[0].replace(
         "./index.html", site
     )
-    nav = f'''<header class="mast wrap">{brand}<nav class="menu" id="nav" aria-label="Основное меню"><a href="{site}{NEW}/">Создание сайта</a><a href="{site}{SEO}/">Продвижение</a><a href="{site}#terms">Стоимость</a><a href="{site}blog/" aria-current="page">Блог</a></nav>{cta}<button type="button" class="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="nav">{icon('<path d="M2 7h20M2 12h20M2 17h20"/>')}{close}</button></header>'''
-    footer = f'''<footer><div class="wrap bottom">{brand}<a class="text-link" href="{site}blog/">Все статьи</a><a class="text-link" href="#top">Наверх</a></div></footer>'''
+    nav = f'''<header><div class="mast wrap">{brand}<nav class="menu" id="nav" aria-label="Основное меню"><a href="{site}{NEW}/">Создание сайта</a><a href="{site}{SEO}/">Продвижение</a><a href="{site}#terms">Стоимость</a><a href="{site}blog/" aria-current="page">Блог</a></nav>{cta}<button type="button" class="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="nav">{icon('<path d="M2 7h20M2 12h20M2 17h20"/>')}{close}</button></div></header>'''
     return f'''<!doctype html>
     <html lang="ru" id="top"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)} | Сайт и поиск</title><meta name="description" content="{escape(desc)}"><meta name="robots" content="noindex,nofollow">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff5225' d='M1 36L20 3V36ZM23 36V12L39 36Z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="{site}assets/editorial.css"><link rel="stylesheet" href="{site}assets/blog.css"><script defer src="{site}assets/blog.js?v=topic2"></script></head>
-    <body class="{kind}"><a href="#main" class="skip">К содержанию</a>{nav}<main id="main">{body}</main>{footer}</body></html>'''
+    <link rel="stylesheet" href="{site}assets/editorial.css?v=seo7"><link rel="stylesheet" href="{site}assets/blog.css?v=seo7"><script defer src="{site}assets/blog.js?v=seo2"></script></head>
+    <body class="{kind}"><a href="#main" class="skip">К содержанию</a>{nav}<main id="main">{body}</main><footer></footer></body></html>'''
 
 
 def directory(items):
@@ -67,6 +66,7 @@ def directory(items):
     <div class="tools"><div class="filters" role="group" aria-label="Рубрика">{buttons}</div>
     <button class="find" aria-label="Поиск по блогу" aria-expanded="false" aria-controls="search">{lens}{close}</button></div></div>
     <div class="search" id="search" hidden>{lens}<input type="search" id="query" placeholder="Что хотите найти?" aria-label="Поиск по статьям"><span role="status" id="count"></span></div>
+    <p class="blog-services">Продвигаем сайты в Яндексе и Google за {MONTH}. <a href="../ceny/">Сравнить условия SEO</a></p>
     {spot}
     <section class="more" id="more"{" hidden" if len(items) == 1 else ""}><h2>Ещё в блоге</h2><div class="tiles">{"".join(card(item, "../") for item in items[1:])}</div></section>
     <div class="nothing" hidden><h2>По этому запросу статей нет</h2><button class="text-link">Сбросить фильтры</button></div></div>'''
@@ -190,16 +190,35 @@ def post(item, items):
         if item["date"] != item["modified"]
         else ""
     )
-    target, call = {
-        "SEO": (f"{SEO}/#included", "Как продвигаем сайты"),
-        "Первый месяц": ("pilot/#included", "Как пройдёт первый месяц"),
-        "Разработка": (f"{NEW}/#included", "Как создаём сайты"),
+    target, call, contact, detail = {
+        "SEO": (
+            f"{SEO}/#included",
+            "Что входит в SEO",
+            "Хотите продвигать свой сайт?",
+            f"Аудит и продвижение стоят {MONTH}. Можно начать с одного месяца.",
+        ),
+        "Первый месяц": (
+            "pilot/#included",
+            "План первого месяца",
+            "Где теряются обращения?",
+            f"За {MONTH} проведём аудит, исправим согласованные ошибки и проверим, доходят ли заявки до вас.",
+        ),
+        "Разработка": (
+            f"{NEW}/#included",
+            "Что входит в цену",
+            "Нужен сайт для нескольких услуг?",
+            f"Полгода SEO стоят {TOTAL}. При договоре на этот срок создадим многостраничный сайт в подарок. Можно платить по {MONTH}.",
+        ),
     }[item["service"]]
-    contact = (
-        "Не нашли, где теряются заявки?"
-        if topic == "Заявки"
-        else "Нужна помощь с сайтом?"
-    )
+    if item["slug"] == "otvety-ii":
+        contact = "Доступен ли ваш сайт для поиска с ИИ?"
+        detail = f"Проверим, могут ли роботы открыть страницы и найти ответы о ваших услугах. Продвижение стоит {MONTH}."
+    elif item["slug"] == "poisk":
+        contact = "Потеряли трафик после переезда?"
+        detail = f"Проверим, куда ведут старые ссылки и какие страницы попали в поиск. Согласуем с вами правки и внесём их. SEO стоит {MONTH}."
+    elif item["slug"] == "otchet-seo":
+        contact = "Как оценить работу по SEO?"
+        detail = f"Покажем, какие страницы доработали и как изменились переходы и обращения. Аудит и продвижение стоят {MONTH}."
     more = sorted([p for p in items if p != item], key=lambda p: p["topic"] != topic)[
         :3
     ]
@@ -214,7 +233,7 @@ def post(item, items):
     <button class="print-link text-link">{printicon}Распечатать</button></aside>
     <div class="copy">{item["sections"]}{item["check"]}
     <p class="basis"><strong>Как проверить</strong> <br>{escape(item["basis"])}<br>Факты проверены {stamp(item["checked"])} {updated}</p>
-    <div class="closing"><h2>{contact}</h2><a href="../../{target}" class="button accent">{call}</a></div></div></div></article>{related}"""
+    <div class="closing"><h2>{contact}</h2><p>{detail}</p><a href="../../{target}" class="button accent">{call}</a></div></div></div></article>{related}"""
 
 
 def render_blog(out, root, items, site):

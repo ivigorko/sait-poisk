@@ -51,6 +51,15 @@ class CompanyTest(unittest.TestCase):
         for route, doc in self.docs.items():
             if route.startswith("raboty/"):
                 continue
+            self.assertEqual(len(doc.select(".mast .menu > *")), 5, route)
+            self.assertEqual(doc.select_one(".service-toggle").text, "Услуги", route)
+            self.assertEqual(len(doc.select(".service-options a")), 3, route)
+            self.assertFalse(doc.select(".service-menu[open]"), route)
+            self.assertEqual(len(doc.select("footer .site-end nav")), 2, route)
+            self.assertFalse(doc.select("footer .text-link, footer .studio-end"), route)
+            self.assertFalse(doc.select(".back-top, .skip-film"), route)
+            self.assertNotIn("К форматам работы", doc.get_text(), route)
+            self.assertIsNotNone(doc.select_one("body > header .mast"), route)
             targets = {
                 urljoin(SITE + route, a["href"]) for a in doc.select(".mast .menu a")
             }
@@ -84,13 +93,18 @@ class CompanyTest(unittest.TestCase):
             [
                 ("sozdanie-sayta-s-seo", "sozdanie-sayta-s-seo"),
                 ("tri-mesyatsa", "tri-mesyatsa"),
-                ("pilot", "seo-prodvizhenie"),
+                ("seo-prodvizhenie", "seo-prodvizhenie"),
             ]
         ):
             self.assertIsNotNone(
                 doc.select_one(f'.pick button[aria-controls="bill-{i}"]')
             )
             bill = doc.select_one(f"#bill-{i}")
+            self.assertEqual(amount(".rate strong"), 65000)
+            self.assertEqual(amount(".sum b"), [390000, 195000, 65000][i])
+            self.assertEqual(
+                amount(".rate strong") * amount(".rate span"), amount(".sum b")
+            )
             self.assertEqual(
                 bill.select_one(".text-link")["href"], f"/{slug}/#included"
             )

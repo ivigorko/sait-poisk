@@ -9,7 +9,7 @@ body {
 h1,
 h2,
 h3 {
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: -0.032em;
   line-height: 1.04;
   text-wrap: balance;
@@ -64,13 +64,13 @@ em {
   position: absolute;
   width: var(--w, 0);
   height: 44px;
-  background: #e6e5df;
-  left: var(--x, 0);
+  background: #ffe0d3;
+  left: 0;
+  transform: translateX(var(--x, 0));
   border-radius: 30px;
   opacity: 0;
   transition:
-    left 0.26s var(--ease),
-    width 0.26s var(--ease),
+    transform .26s var(--ease),
     opacity 0.16s;
 }
 
@@ -126,6 +126,8 @@ em {
     background 0.22s,
     color 0.22s;
 }
+
+.filters button { border-radius: .75rem; }
 
 .filters button[aria-pressed="true"] {
   color: white;
@@ -195,7 +197,6 @@ em {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.65s var(--ease);
 }
 
 .summary {
@@ -229,8 +230,8 @@ em {
 }
 
 .duration svg {
-  width: 1.14em;
-  height: 1.14em;
+  width: 1rem;
+  height: 1rem;
 }
 
 .summary h2,
@@ -245,7 +246,7 @@ em {
 .titleblock > p {
   font-size: clamp(1.13rem, 1.53vw, 1.5rem);
   line-height: 1.43;
-  letter-spacing: -0.008em;
+  letter-spacing: 0;
   max-width: 38ch;
   color: var(--body);
   text-wrap: pretty;
@@ -292,8 +293,8 @@ em {
 
 .teaser .meta {
   gap: 1.1em;
-  font-size: clamp(0.88rem, 1vw, 1rem);
-  margin: 1.2em 0 0.7em;
+  font-size: clamp(.9375rem, 1.125vw, 1rem);
+  margin: 1rem 0 .5rem;
 }
 
 .teaser h3 {
@@ -431,7 +432,7 @@ footer {
   font-size: 1.5rem;
   line-height: 1.2;
   margin-bottom: 1.1em;
-  font-weight: 610;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -440,12 +441,15 @@ footer {
   display: block;
   font-size: clamp(1rem, 1.22vw, 1.2rem);
   line-height: 1.35;
-  padding: 0.53em 0 0.53em 1.1em;
+  padding: .75rem 0 .75rem 1rem;
   color: var(--muted);
   border-left: 2px solid var(--rule);
+  min-height: 44px;
 }
 
 .guide a[aria-current] {
+  background: var(--tint);
+  border-radius: 0 .5rem .5rem 0;
   border-color: var(--hot);
   color: var(--ink);
   font-weight: 580;
@@ -538,7 +542,7 @@ details[open] summary::after {
 .note strong {
   font-size: 1.4rem;
   letter-spacing: -0.02em;
-  font-weight: 610;
+  font-weight: 600;
 }
 
 .note p {
@@ -633,16 +637,6 @@ details[open] summary::after {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .spot:hover .print,
-  .teaser:hover .print {
-    transform: scale(1.045);
-  }
-
-  .spot:hover .button,
-  .button:hover {
-    transform: translateY(-2px);
-  }
-
   .spot:hover .accent,
   .accent:hover {
     background: #ff693f;
@@ -661,7 +655,7 @@ details[open] summary::after {
   .text-link:hover,
   .crumbs a:hover,
   .teaser:hover h3 {
-    color: #b83d1a;
+    color: #a43110;
   }
 }
 
@@ -776,7 +770,7 @@ details[open] summary::after {
   }
 
   .menu a[aria-current] {
-    color: #b83d1a;
+    color: #a43110;
   }
 
   .menu.open {
@@ -850,11 +844,11 @@ details[open] summary::after {
   .filters {
     width: 100%;
     flex-wrap: wrap;
-    margin-top: 23px;
+    margin-top: 24px;
   }
 
   .filters button {
-    min-height: 38px;
+    min-height: 44px;
     padding: 0.58em 0.93em;
     font-size: 0.95rem;
   }
@@ -959,8 +953,8 @@ details[open] summary::after {
   }
 
   .mast {
-    gap: 9px;
-    min-height: 68px;
+    gap: 8px;
+    min-height: 74px;
   }
 
   .menu-button {
@@ -1003,8 +997,8 @@ details[open] summary::after {
   }
 
   .byline {
-    font-size: 0.9rem;
-    gap: 10px 14px;
+    font-size: .9375rem;
+    gap: 8px 16px;
   }
 
   .byline b {
