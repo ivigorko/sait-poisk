@@ -29,7 +29,7 @@ def seasonal_html(html):
     if (Date.now() >= Date.parse('2026-12-01T00:00:00+03:00') &&
         Date.now() < Date.parse('2027-01-11T00:00:00+03:00')) {
       const winter = document.createElement('script');
-      winter.src = '/winter/holiday.js';
+      winter.src = '/winter/holiday.js?v=2';
       winter.fetchPriority = 'low';
       document.head.appendChild(winter);
     }

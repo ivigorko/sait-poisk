@@ -136,6 +136,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Отделяем анимацию отрисовки шапки от содержимого под ней.
+     В Chrome после вспышки оставались пиксели карточки тарифа. */
+  header .ny-tree, header .ny-lights { transform: translateZ(0); }
+
   header:not(.away) .ny-lights i::after {
     animation: ny-light .78s var(--ease) var(--delay);
   }

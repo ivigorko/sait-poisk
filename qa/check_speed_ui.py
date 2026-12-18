@@ -1,12 +1,66 @@
 """Проверки после оптимизации. Запросы к Метрике и почтовому обработчику не выходят в сеть."""
 
+import base64
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
 ORIGIN = "https://saitipoisk.ru"
+
+
+def check_price_header(browser, serve):
+    """Проверяем пиксели после анимации. Геометрия элементов при сбое не меняется."""
+    page = browser.new_page(viewport={"width": 1689, "height": 967})
+    page.clock.set_fixed_time(datetime(2026, 12, 19, tzinfo=timezone.utc))
+    page.route("**/*", serve)
+    scripts = {}
+
+    def delay(route):
+        scripts[urlsplit(route.request.url).path] = route
+
+    page.route("**/assets/company.js*", delay)
+    page.route("**/winter/holiday.js*", delay)
+    page.goto(ORIGIN + "/ceny/", wait_until="commit")
+    page.locator(".ledger").wait_for()
+    page.evaluate("document.fonts.ready")
+    page.wait_for_timeout(650)
+    serve(scripts["/assets/company.js"])
+    page.locator(".pick").wait_for()
+    # Декор может загрузиться позже первого кадра с ценами.
+    page.wait_for_timeout(800)
+    winter = scripts.get("/winter/holiday.js")
+    if winter:
+        serve(winter)
+    page.wait_for_load_state("load")
+    if winter:
+        page.locator("header .ny-lights").wait_for(state="attached")
+    page.wait_for_timeout(3000)
+    png = base64.b64encode(page.screenshot()).decode("ascii")
+    dark = page.evaluate(
+        """async png => {
+            const image = new Image();
+            image.src = 'data:image/png;base64,' + png;
+            await image.decode();
+            const y = Math.ceil(document.querySelector('header').getBoundingClientRect().bottom);
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width;
+            canvas.height = 14;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, -y - 1);
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let count = 0;
+            for (let i = 0; i < pixels.length; i += 4) {
+                if (Math.max(pixels[i], pixels[i+1], pixels[i+2]) < 60) count++;
+            }
+            return count;
+        }""",
+        png,
+    )
+    assert dark < 50, f"Стоимость. Под шапкой осталось {dark} тёмных пикселей"
+    page.close()
 
 
 def check(root):
@@ -52,6 +106,7 @@ def check(root):
 
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch()
+        check_price_header(browser, serve)
         page = browser.new_page(
             viewport={"width": 390, "height": 844},
             is_mobile=True,

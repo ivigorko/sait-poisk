@@ -3,7 +3,7 @@
 (function () {
   const styles = document.createElement('link');
   styles.rel = 'stylesheet';
-  styles.href = '/winter/holiday.css';
+  styles.href = '/winter/holiday.css?v=2';
   styles.onload = decorate;
   document.head.appendChild(styles);
 
