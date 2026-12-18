@@ -5,6 +5,7 @@ from datetime import date
 from html import escape, unescape
 from math import ceil
 
+from blog_order import blog_history, order_posts
 from build import media_url, publish, rich
 from offers import MONTH, NEW, SEO, TOTAL
 
@@ -239,14 +240,7 @@ def post(item, items):
 def render_blog(out, root, items, site):
     for item in items:
         prepare(item, out, root)
-    items.sort(
-        key=lambda i: (
-            i.get("featured") is not True,
-            -date.fromisoformat(i["date"]).toordinal(),
-            categories.index(i["topic"]),
-            i["slug"],
-        )
-    )
+    order_posts(items, blog_history(root))
     title = "Блог студии о сайтах, поиске и заявках"
     desc = "Практические материалы для предпринимателей. Как выбрать разработчика, проверить отчёт по SEO и понять, почему сайт не приносит заявок."
     publish(out, "blog", frame(root, title, desc, directory(items), "index"))

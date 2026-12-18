@@ -5,10 +5,13 @@ import unittest
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import yaml
+from bs4 import BeautifulSoup
 
 from blog import categories
+from blog_order import order_posts
 from build import ROOT, read_entry
 from build_pages import SITE, build_pages
 
@@ -33,6 +36,8 @@ class BlogTest(unittest.TestCase):
         fields = {f["name"]: f for f in collection["fields"]}
         self.assertEqual(fields["topic"]["options"]["values"], categories[1:])
         self.assertEqual(fields["status"]["default"], "draft")
+        self.assertEqual(fields["featured"]["type"], "boolean")
+        self.assertIs(fields["featured"]["default"], False)
         entries = [
             e
             for path in (ROOT / collection["path"]).glob("*.md")
@@ -128,6 +133,63 @@ class BlogTest(unittest.TestCase):
         sitemap = (self.out / "sitemap.xml").read_text("utf8")
         self.assertNotIn("/draft/", sitemap)
         self.assertNotIn("/review/", sitemap)
+
+    def test_latest_post_leads_once_even_after_old_post_is_edited(self):
+        self.mock_project()
+        for slug, day in [
+            ("old", "2026-01-01"),
+            ("early", "2026-01-02"),
+            ("latest", "2026-01-02"),
+        ]:
+            data = dict(self.data, slug=slug, date=day)
+            if slug == "old":
+                data.update(featured=True, modified="2026-01-03")
+            self.file.with_name(slug + ".md").write_text(
+                "---\n" + yaml.safe_dump(data) + "---\n## Раздел\n\nТекст", "utf8"
+            )
+        history = [{"old": False}, {"early": False}, {"old": True}, {"latest": False}]
+        with patch("blog.blog_history", return_value=history):
+            build_pages(self.out, self.root)
+        html = (self.out / "blog/index.html").read_text("utf8")
+        doc = BeautifulSoup(html, "html.parser")
+        expected = ["latest", "early", "old"]
+        self.assertEqual(len(doc.select("a.spot")), 1)
+        self.assertEqual(doc.select_one("a.spot")["href"], "../blog/latest/")
+        self.assertEqual(
+            [a["href"] for a in doc.select("#more a.teaser")],
+            [f"../blog/{s}/" for s in expected[1:]],
+        )
+        self.assertEqual(
+            [post["url"] for post in schema(html)["blogPost"]],
+            [SITE + "blog/" + s + "/" for s in expected],
+        )
+
+    def test_manual_choice_expires_on_publication_only(self):
+        history = [{"a": False}, {"b": False}]
+        items = [{"slug": s, "date": "2026-01-02", "featured": s == "a"} for s in "ab"]
+        order_posts(items, history)
+        self.assertEqual([i["slug"] for i in items], ["a", "b"])
+        history.extend([{"a": True}, {"c": None}, {"b": False}])
+        order_posts(items, history)
+        self.assertEqual(items[0]["slug"], "a")
+        items[0]["featured"] = False
+        order_posts(items, history)
+        self.assertEqual(items[0]["slug"], "b")
+        items[1]["featured"] = True
+        items.append({"slug": "c", "date": "2026-01-02"})
+        order_posts(items, history)
+        self.assertEqual([i["slug"] for i in items], ["c", "b", "a"])
+        history.extend([{"c": False}, {"a": False}, {"a": True}])
+        order_posts(items, history)
+        self.assertEqual([i["slug"] for i in items], ["a", "c", "b"])
+
+    def test_archive_without_git_orders_by_publication_date(self):
+        items = [
+            {"slug": "old", "date": "2026-01-01", "featured": True},
+            {"slug": "new", "date": "2026-01-02"},
+        ]
+        order_posts(items, [])
+        self.assertEqual(items[0]["slug"], "new")
 
     def test_missing_cover(self):
         self.mock_project()

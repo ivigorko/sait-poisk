@@ -26,7 +26,11 @@ content:
         required: true
         options:
           values: ["Разработка", "SEO", "Поиск с ИИ", "Заявки"]
-      - {name: featured, label: Главный материал блога, type: boolean, default: false}
+      - name: featured
+        label: Главный материал блога
+        type: boolean
+        default: false
+        description: "Включите, чтобы поставить статью первой до следующей публикации. Чтобы повторно закрепить её, сохраните с выключенным переключателем и включите снова."
       - {name: emphasis, label: "Конец заголовка курсивом", description: "Скопируйте последние слова заголовка вместе с пунктуацией. Можно оставить пустым.", type: string}
       - name: modified
         label: Дата обновления текста
@@ -42,7 +46,7 @@ content:
         options:
           values: [draft, review, published]
       - name: date
-        label: Дата материала
+        label: Дата первой публикации
         type: date
         required: true
         options: {format: yyyy-MM-dd}

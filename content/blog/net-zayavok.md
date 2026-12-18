@@ -3,7 +3,7 @@ title: На сайт заходят, а заявок нет. Где искать
 slug: net-zayavok
 status: published
 topic: Заявки
-featured: true
+featured: false
 date: '2026-12-17'
 checked: '2026-12-18'
 modified: '2026-12-18'
