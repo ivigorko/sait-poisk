@@ -71,7 +71,7 @@
       const u = new URL(location.href);
       u.searchParams.delete("q");
       u.searchParams.delete("topic");
-      if (active) u.searchParams.set("topic", String(active));
+      u.hash = active ? "topic-" + active : "";
       if (input.value.trim()) u.searchParams.set("q", input.value);
       try {
         history.replaceState(null, "", u.href);
@@ -91,7 +91,7 @@
       }
     }
     const params = new URLSearchParams(location.search);
-    const n = Number(params.get("topic"));
+    const n = Number(location.hash.match(/^#topic-(\d+)$/)?.[1] || params.get("topic"));
     if (Number.isInteger(n) && n >= 0 && n < filters.length) active = n;
     input.value = params.get("q") || "";
     if (input.value) showSearch(true);

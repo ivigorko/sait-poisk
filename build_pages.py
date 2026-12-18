@@ -11,11 +11,12 @@ from xml.etree import ElementTree as ET
 from blog import render_blog
 from build import ROOT, SECTIONS, publish, read_entry, render_section
 from llms import build_llms
+from services import TEMPLATES, render_service, structured_data
 
 SITE = "https://saitipoisk.ru/"
 ORIGINAL = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
 LEAD_API = ORIGINAL + "api/leads"
-ROUTES = ("", "pilot", "tri-mesyatsa")
+ROUTES = tuple(TEMPLATES)
 
 
 def page_head(html, route, extra=None):
@@ -31,7 +32,12 @@ def page_head(html, route, extra=None):
         "name": title,
         "description": description,
         "inLanguage": "ru",
-        "isPartOf": {"@type": "WebSite", "name": "Сайт и поиск", "url": SITE},
+        "isPartOf": {
+            "@type": "WebSite",
+            "@id": SITE + "#website",
+            "name": "Сайт и поиск",
+            "url": SITE,
+        },
     }
     if extra:
         graph.update(extra)
@@ -64,14 +70,18 @@ def page_head(html, route, extra=None):
     )
     html = re.sub(r'href="([^"?#]*/)index\.html', r'href="\1', html)
     verification = (
-        '<meta name="yandex-verification" content="1b113aea3d9ff181">' if not route else ""
+        '<meta name="yandex-verification" content="1b113aea3d9ff181">'
+        if not route
+        else ""
     )
     return html.replace(
         "</head>",
         f'''<link rel="canonical" href="{url}">
+  <link rel="describedby" type="text/plain" href="/llms.txt">
   {verification}
   <script defer src="/assets/metrika.js"></script>
   <script type="application/ld+json">{meta}</script>
+  <script type="application/ld+json">{structured_data(html, route, SITE)}</script>
 </head>''',
     )
 
@@ -80,12 +90,13 @@ def service_page(html, slug, sections):
     home = "../" if slug else "./"
     html = html.replace("studio.css?v=d9b9a41686", "studio.css?v=blog1")
     html = html.replace('action="/api/leads"', f'action="{LEAD_API}"')
-    html = re.sub(
-        r'<a class="button accent" href="#request">[^<]+</a>',
-        '<a class="button accent" href="#terms">Условия и цены</a>',
-        html,
-        count=1,
-    )
+    if slug in ("pilot", "tri-mesyatsa"):
+        html = re.sub(
+            r'<a class="button accent" href="#request">[^<]+</a>',
+            '<a class="button accent" href="#terms">Условия и цены</a>',
+            html,
+            count=1,
+        )
     if "blog" in sections:
         html = html.replace(
             '<a href="#faq">Вопросы</a>',
@@ -120,8 +131,14 @@ def build_pages(out, root=ROOT):
         else:
             render_section(out, root, kind, entries)
     for slug in ROUTES:
-        html = (root / "base" / slug / "index.html").read_text(encoding="utf-8")
-        publish(out, slug, service_page(html, slug, sections))
+        html = (root / "base" / TEMPLATES[slug] / "index.html").read_text(
+            encoding="utf-8"
+        )
+        publish(
+            out,
+            slug,
+            render_service(service_page(html, slug, sections), slug, out, SITE),
+        )
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for path in sorted(out.rglob("index.html")):
         route = path.relative_to(out).as_posix().removesuffix("index.html")

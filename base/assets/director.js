@@ -32,18 +32,33 @@
   let tailFrame = 0;
 
   // Запуск по кнопке. Колесо, перетаскивание и клавиатура сразу возвращают управление.
+  const picker = one('.price-options');
+  if (picker) {
+    const buttons = all('.price-options button');
+    function showPlan(button) {
+      for (const option of buttons) {
+        option.setAttribute('aria-pressed',String(option === button));
+        document.getElementById(option.getAttribute('aria-controls')).hidden = option !== button;
+      }
+    }
+    showPlan(buttons[0]);
+    picker.hidden = false;
+    for (const button of buttons) {
+      button.addEventListener('click',function () {
+        showPlan(button);
+        resize(true);
+      });
+    }
+  }
   const play = one('.play-story');
   const actions = one('.actions');
-  const more = one('.actions .text-link');
   const cue = one('.cue');
   function placePlay() {
     const inline = narrow.matches && active();
     if (inline && play.parentElement !== actions) {
       actions.append(play);
-      cue.prepend(more);
     } else if (!inline && play.parentElement !== cue) {
       cue.prepend(play);
-      actions.append(more);
     }
   }
   placePlay();
@@ -158,8 +173,8 @@
 
     // Оранжевый фон портрета становится фоном запроса. Текст запроса остаётся тем же.
     animation.to(content, {yPercent:-30, xPercent:small ? -5 : -9, opacity:0, stagger:.45, duration:8, ease:'power1.inOut'},0)
-      .fromTo('.portrait img', {clipPath:'circle(56% at 51.4% 52.75%)'}, {clipPath:'circle(45% at 51.4% 52.75%)',duration:4,ease:move},0)
-      .to('.portrait img',{opacity:0,scale:.94,duration:6,ease:'power1.inOut'},3.2)
+      .fromTo('.portrait picture img, .portrait .object', {clipPath:'circle(56% at 51.4% 52.75%)'}, {clipPath:'circle(45% at 51.4% 52.75%)',duration:4,ease:move},0)
+      .to('.portrait picture img, .portrait .object',{opacity:0,scale:.94,duration:6,ease:'power1.inOut'},3.2)
       .to('.iris', {clipPath:circle(w/2,h/2,.56*size), duration:16, ease:move},0)
       .fromTo('.orbit i', {opacity:0,scale:.54}, {opacity:1,scale:1,stagger:1.25,duration:14,ease:ease},8)
       .to('.orbit i', {rotation:'+=120', duration:63, stagger:1.25, ease:'none'},9)
@@ -253,7 +268,7 @@
     const origin = first.offsetTop + first.offsetHeight;
     const height = last.offsetTop-origin;
     if (height <= 0) return;
-    const peaks = all('#included,#examples,#terms,#faq').map(function (el) {
+    const peaks = all('#included,#examples,#terms,.accept,#faq').map(function (el) {
       return el.offsetTop - origin;
     });
     peaks.push(height);

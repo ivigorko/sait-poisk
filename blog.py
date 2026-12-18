@@ -5,7 +5,8 @@ from datetime import date
 from html import escape, unescape
 from math import ceil
 
-from build import TARGETS, media_url, publish, rich
+from build import media_url, publish, rich
+from services import NEW, SEO
 
 STUDIO = "Сайт и поиск"
 categories = ["Все статьи", "Разработка", "SEO", "Поиск с ИИ", "Заявки"]
@@ -45,19 +46,19 @@ def frame(root, title, desc, body, kind):
     brand = re.search(r'<a class="brand".*?</a>', source, re.DOTALL)[0].replace(
         "./index.html", site
     )
-    nav = f'''<header class="mast wrap">{brand}<nav class="menu" id="nav" aria-label="Основное меню"><a href="{site}#included">Как работаем</a><a href="{site}#examples">Примеры</a><a href="{site}#terms">Стоимость</a><a href="{site}blog/" aria-current="page">Блог</a></nav>{cta}<button type="button" class="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="nav">{icon('<path d="M2 7h20M2 12h20M2 17h20"/>')}{close}</button></header>'''
+    nav = f'''<header class="mast wrap">{brand}<nav class="menu" id="nav" aria-label="Основное меню"><a href="{site}{NEW}/">Создание сайта</a><a href="{site}{SEO}/">Продвижение</a><a href="{site}#terms">Стоимость</a><a href="{site}blog/" aria-current="page">Блог</a></nav>{cta}<button type="button" class="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="nav">{icon('<path d="M2 7h20M2 12h20M2 17h20"/>')}{close}</button></header>'''
     footer = f'''<footer><div class="wrap bottom">{brand}<a class="text-link" href="{site}blog/">Все статьи</a><a class="text-link" href="#top">Наверх</a></div></footer>'''
     return f'''<!doctype html>
     <html lang="ru" id="top"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)} | Сайт и поиск</title><meta name="description" content="{escape(desc)}"><meta name="robots" content="noindex,nofollow">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff5225' d='M1 36L20 3V36ZM23 36V12L39 36Z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="{site}assets/editorial.css"><link rel="stylesheet" href="{site}assets/blog.css"><script defer src="{site}assets/blog.js"></script></head>
+    <link rel="stylesheet" href="{site}assets/editorial.css"><link rel="stylesheet" href="{site}assets/blog.css"><script defer src="{site}assets/blog.js?v=topic2"></script></head>
     <body class="{kind}"><a href="#main" class="skip">К содержанию</a>{nav}<main id="main">{body}</main>{footer}</body></html>'''
 
 
 def directory(items):
     buttons = "".join(
-        f'<button aria-pressed="{str(not n).lower()}" type="button">{c}</button>'
+        f'<button id="topic-{n}" aria-pressed="{str(not n).lower()}" type="button">{c}</button>'
         for n, c in enumerate(categories)
     )
     spot = card(items[0], "../", True)
@@ -189,8 +190,11 @@ def post(item, items):
         if item["date"] != item["modified"]
         else ""
     )
-    target = TARGETS[item["service"]]
-    call = "Обсудить мой сайт" if target else "Обсудить разработку"
+    target, call = {
+        "SEO": (f"{SEO}/#included", "Как продвигаем сайты"),
+        "Первый месяц": ("pilot/#included", "Как пройдёт первый месяц"),
+        "Разработка": (f"{NEW}/#included", "Как создаём сайты"),
+    }[item["service"]]
     contact = (
         "Не нашли, где теряются заявки?"
         if topic == "Заявки"
@@ -203,14 +207,14 @@ def post(item, items):
     if more:
         related = f"""<section class="wrap more related"><h2>Читайте также</h2><div class="tiles">{"".join(card(p, "../../") for p in more)}</div></section>"""
     return f"""<div class="progress" aria-hidden="true"></div>
-    <article class="wrap"><nav class="crumbs" aria-label="Путь к статье"><a href="../">Блог</a><span>/</span><a href="../?topic={categories.index(topic)}">{topic}</a></nav>
+    <article class="wrap"><nav class="crumbs" aria-label="Путь к статье"><a href="../">Блог</a><span>/</span><a href="../#topic-{categories.index(topic)}">{topic}</a></nav>
     <div class="opening"><div class="titleblock"><h1>{headline(item)}</h1><p>{escape(item["answer"])}</p>
     <div class="byline"><b><span class="mark"></span>{escape(item["author"])}</b>{stamp(item["date"])}{duration(item)}</div></div>{photo(item, "../../")}</div>
     <div class="reading"><aside class="guide"><nav aria-label="Содержание"><strong>В статье</strong>{toc}</nav>
     <button class="print-link text-link">{printicon}Распечатать</button></aside>
     <div class="copy">{item["sections"]}{item["check"]}
     <p class="basis"><strong>Как проверить</strong> <br>{escape(item["basis"])}<br>Факты проверены {stamp(item["checked"])} {updated}</p>
-    <div class="closing"><h2>{contact}</h2><a href="../../{target}#request" class="button accent">{call}</a></div></div></div></article>{related}"""
+    <div class="closing"><h2>{contact}</h2><a href="../../{target}" class="button accent">{call}</a></div></div></div></article>{related}"""
 
 
 def render_blog(out, root, items, site):

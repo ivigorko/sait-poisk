@@ -41,7 +41,7 @@
     });
   }
 
-  const price = document.querySelector('#terms .fee strong');
+  const price = document.querySelector('#terms .quote');
   if (price && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(function (entries) {
       if (entries.some(function (entry) { return entry.intersectionRatio >= 0.5; })) {

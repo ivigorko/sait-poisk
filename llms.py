@@ -44,19 +44,24 @@ class Page:
 
 
 def service(doc, url, examples):
-    price = text(doc.select_one(".price strong"))
+    price = text(doc.select_one(".price strong")) if doc.select_one(".price") else ""
     intro = doc.select_one(".hero-copy")
     blocks = [
         label(intro.h1.get_text()),
         text(intro.select_one(".intro")),
-        f"**{price}**. {text(intro.select_one('.price span'))}",
     ]
+    if price:
+        blocks.append(f"**{price}**. {text(intro.select_one('.price span'))}")
+    else:
+        blocks.extend(convert(a) for a in intro.select(".actions a"))
     for sel in ("#included", "#examples", "#terms", "#faq", "#request"):
         section = doc.select_one(sel)
         blocks.append("### " + text(section.h2))
         if sel == "#included":
             blocks.append(text(section.select_one(".section-copy p")))
         if sel == "#examples":
+            if section.select_one(".illustrative"):
+                blocks.append(text(section.select_one(".illustrative")))
             signature = line(section.get_text(" ", strip=True))
             if signature in examples:
                 blocks.append(
@@ -69,7 +74,18 @@ def service(doc, url, examples):
                 blocks.append(f"Запрос «{text(story.select_one('.query'))}».")
                 for tag in story.select(".story p, .story h4"):
                     blocks.append(("##### " if tag.name == "h4" else "") + text(tag))
-        if sel == "#terms":
+        if sel == "#terms" and section.select(".plan"):
+            for plan in section.select(".plan"):
+                blocks.extend(
+                    [
+                        "#### " + text(plan.select_one(".fee span")),
+                        text(plan.strong),
+                        text(plan.h3),
+                        text(plan.p),
+                        convert(plan.a),
+                    ]
+                )
+        elif sel == "#terms":
             blocks.extend(
                 ["#### " + text(section.h3), text(section.select_one(".quote-copy p"))]
             )
@@ -77,6 +93,14 @@ def service(doc, url, examples):
                 blocks.append(
                     f"[{text(link.strong)}]({link['href']}) — {text(link.select('span')[1])}"
                 )
+        if sel == "#terms" and (extra := doc.select_one(".accept")):
+            blocks.extend(
+                [
+                    "### " + text(extra.h2),
+                    text(extra.p),
+                    "\n".join("- " + text(item) for item in extra.select("label")),
+                ]
+            )
         if sel == "#request":
             blocks.extend(
                 [
@@ -137,8 +161,8 @@ def page_data(path, url, route, examples):
         body = convert(content)
     else:
         price, body = service(doc, url, examples)
-        if price not in description:
-            description += f" Стоимость — {price[0].lower() + price[1:]}."
+        if price and price not in description:
+            description += f" {price}."
     if not title or not description or not body.strip():
         raise ValueError(f"Неполная страница {url}")
     return Page(url, title, description, body.replace("\xa0", " "))
@@ -202,7 +226,7 @@ def validate_files(out, site):
 
 
 def build_llms(out, site, routes, sections):
-    header = "# Сайт и поиск\n\n> Студия создаёт сайты для бизнеса и продвигает их в поиске. Для действующих сайтов можно заказать месяц работы без обязательного продления."
+    header = "# Сайт и поиск\n\n> Студия «Сайт и поиск» создаёт сайты с SEO и продвигает действующие сайты. Работаем удалённо по всей России. Для действующих сайтов можно заказать месяц работы без обязательного продления."
     short = [header]
     full = [header]
     examples = {}
