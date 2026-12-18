@@ -91,10 +91,9 @@ FOOT = """<div class="wrap legal-links">
 </div>"""
 
 NOTICE = f"""<aside id="privacy-choice" data-version="{REVISION}" aria-labelledby="privacy-title" hidden>
-<strong id="privacy-title">Разрешить аналитику?</strong>
-<p>Яндекс Метрика использует cookie, чтобы показать, как посетители пользуются сайтом. Отказ не помешает оставить заявку. <a href="/cookies.html" target="_blank" rel="noopener">Подробнее</a></p>
-<div><button type="button" data-choice="no">Отклонить</button>
-<button type="button" data-choice="yes">Разрешить</button></div>
+<span id="privacy-title">Разрешить cookie Яндекс Метрики для анализа посещаемости? <a href="/cookies.html" target="_blank" rel="noopener">Подробнее</a></span>
+<div><button type="button" data-choice="no"><span>Отклонить</span><span>Нет</span></button>
+<button type="button" data-choice="yes"><span>Разрешить</span><span>Да</span></button></div>
 </aside>"""
 
 CHECKBOX = f"""<div class="lead-permission">
@@ -117,10 +116,10 @@ def controls(html, document=False):
         html = html.replace("</body>", "<footer>" + FOOT + "</footer></body>")
     if document:
         html = html.replace(
-            "</head>", '<script defer src="/assets/metrika.js?v=privacy1"></script></head>'
+            "</head>", '<script defer src="/assets/metrika.js?v=privacy2"></script></head>'
         )
     html = html.replace(
-        "</head>", '<link rel="stylesheet" href="/assets/privacy.css"></head>'
+        "</head>", '<link rel="stylesheet" href="/assets/privacy.css?v=2"></head>'
     )
     return html.replace("</body>", NOTICE + "</body>")
 

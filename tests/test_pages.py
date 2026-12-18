@@ -40,8 +40,10 @@ class PagesTest(unittest.TestCase):
                             tag["content"].lower(), r"\b(noindex|none)\b"
                         )
                 head = html.split("</head>")[0]
-                self.assertEqual(html.count('src="/assets/metrika.js?v=privacy1"'), 1)
-                self.assertIn('<script defer src="/assets/metrika.js?v=privacy1"></script>', head)
+                self.assertEqual(html.count('src="/assets/metrika.js?v=privacy2"'), 1)
+                self.assertIn('<script defer src="/assets/metrika.js?v=privacy2"></script>', head)
+                self.assertEqual(html.count('id="privacy-choice"'), 1)
+                self.assertIn("Разрешить cookie Яндекс Метрики для анализа посещаемости?", html)
                 self.assertEqual(
                     head.count(
                         '<meta name="yandex-verification" content="1b113aea3d9ff181">'

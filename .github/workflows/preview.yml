@@ -39,6 +39,9 @@ jobs:
       - name: Проверка вёрстки и меню на телефонах, планшетах и компьютерах
         timeout-minutes: 10
         run: python qa/check_menu.py _site
+      - name: Проверка баннера cookie и повторного выбора на всех страницах
+        timeout-minutes: 6
+        run: python qa/check_cookies.py _site
       - name: Проверка анимаций и целей Метрики без отправки данных
         timeout-minutes: 3
         run: python qa/check_speed_ui.py _site

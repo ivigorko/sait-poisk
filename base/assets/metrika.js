@@ -7,20 +7,62 @@
   const live = location.hostname === 'saitipoisk.ru' &&
     !document.documentElement.hasAttribute('data-preview') && !servicePage;
   const key = 'sait-poisk:analytics';
-  const version = notice.dataset.version;
   const lifetime = 180 * 86400000;
+  const version = notice.dataset.version;
   const counter = 115167060;
   let active = false;
   let timer;
   let opener;
-  let memory;
-  let temporary = false;
-  let undecided = true;
-  const visibleControls = new Set();
+  let temporary;
+  let pending = 0;
 
   function read() {
-    if (temporary) return memory;
-    try { return JSON.parse(localStorage.getItem(key)); } catch { return memory; }
+    try {
+      const record = temporary || JSON.parse(localStorage.getItem(key));
+      const now = Date.now();
+      if (record?.version === version && Number.isFinite(record.at) &&
+          record.at <= now && now < record.at + lifetime &&
+          ['yes', 'no'].includes(record.choice)) return record;
+    } catch { /* Хранилище недоступно. */ }
+    return null;
+  }
+
+  // Если внизу нет места, ждём свободного участка страницы.
+  function place() {
+    pending = 0;
+    if (notice.hidden || opener) return;
+    const rect = notice.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const gap = notice.dataset.side === 'left' ? rect.left : width - rect.right;
+    const right = width - rect.width - gap;
+    let leftFree = innerWidth > 760;
+    let rightFree = true;
+    const targets = document.querySelectorAll(
+      'main a, main button, main input, main label, main summary, main p, main h1, main h2, ' +
+      'main h3, main form, .rate, .sum, .cue > span, footer'
+    );
+    for (const target of targets) {
+      const box = target.getBoundingClientRect();
+      if (!box.width || !box.height || box.top >= rect.bottom || box.bottom <= rect.top ||
+          getComputedStyle(target).visibility === 'hidden') continue;
+      if (box.right > right && box.left < width - gap) rightFree = false;
+      if (box.left < gap + rect.width && box.right > gap) leftFree = false;
+      if (!rightFree && !leftFree) break;
+    }
+    const side = rightFree ? 'right' : leftFree ? 'left' : 'busy';
+    if (notice.dataset.side !== side) notice.dataset.side = side;
+  }
+
+  function schedule() {
+    if (!pending && !opener && !notice.hidden) pending = requestAnimationFrame(place);
+  }
+
+  function closeSettings() {
+    if (!opener) return;
+    notice.hidden = true;
+    document.body.append(notice);
+    opener.focus({preventScroll: true});
+    opener = null;
   }
 
   function clearAnalytics() {
@@ -42,11 +84,11 @@
   function apply(record) {
     clearTimeout(timer);
     const time = Date.now();
-    const valid = record?.version === version && Number.isFinite(record.at) &&
-      record.at <= time && time < record.at + lifetime && ['yes','no'].includes(record.choice);
+    const valid = Boolean(record);
     const allowed = valid && record.choice === 'yes';
-    undecided = !valid;
-    notice.hidden = Boolean(valid || servicePage || visibleControls.size);
+    closeSettings();
+    notice.hidden = valid || servicePage;
+    place();
     const status = document.querySelector('[data-analytics-status]');
     if (status) {
       status.textContent = allowed ? 'Вы разрешили аналитику.' :
@@ -74,18 +116,25 @@
     button.hidden = false;
     button.addEventListener('click', () => {
       opener = button;
+      const links = button.closest('.legal-links');
+      if (links) links.before(notice);
+      else button.after(notice);
       notice.hidden = false;
+      notice.scrollIntoView({block: 'center', behavior: 'instant'});
       notice.querySelector('button').focus({preventScroll: true});
     });
   }
+  notice.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && opener) apply(read());
+  });
   for (const button of notice.querySelectorAll('[data-choice]')) {
     button.addEventListener('click', () => {
-      memory = {choice: button.dataset.choice, version, at: Date.now()};
-      try { localStorage.setItem(key, JSON.stringify(memory)); }
-      catch { temporary = true; }
-      apply(memory);
-      opener?.focus({preventScroll: true});
-      opener = null;
+      const record = {choice: button.dataset.choice, version, at: Date.now()};
+      try {
+        localStorage.setItem(key, JSON.stringify(record));
+        temporary = null;
+      } catch { temporary = record; }
+      apply(record);
     });
   }
   window.addEventListener('storage', event => {
@@ -94,20 +143,18 @@
   window.addEventListener('pageshow', event => {
     if (event.persisted) apply(read());
   });
+  window.addEventListener('scroll', schedule, {passive: true});
+  window.addEventListener('resize', schedule);
+  window.addEventListener('load', schedule);
+  document.addEventListener('click', schedule);
+  document.addEventListener('animationend', schedule);
+  document.addEventListener('transitionend', schedule);
+  window.setTimeout(schedule, 1500);
+  document.fonts.ready.then(schedule);
+  const observer = new ResizeObserver(schedule);
+  observer.observe(document.body);
+  observer.observe(notice);
   apply(read());
-  // Не перекрываем заявку. Когда выбор не сделан, аналитика остаётся выключенной.
-  if (!servicePage && 'IntersectionObserver' in window) {
-    const visibility = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visibleControls.add(entry.target);
-        else visibleControls.delete(entry.target);
-      }
-      if (undecided && !opener && !notice.contains(document.activeElement)) {
-        notice.hidden = visibleControls.size > 0;
-      }
-    });
-    document.querySelectorAll('form.brief, .legal-links').forEach(el => visibility.observe(el));
-  }
 
   function startCounter() {
     window.ym = window.ym || function () {
