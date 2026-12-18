@@ -247,22 +247,32 @@ def build_llms(out, site, routes, sections):
         folder = out / kind
         if not (folder / "index.html").exists():
             continue
-        index = BeautifulSoup((folder / "index.html").read_text("utf8"), "html.parser")
-        entries = []
-        for link in index.select("a[data-topic],a.item"):
-            url = urljoin(site + kind + "/", link["href"])
-            route = url.removeprefix(site)
-            if not re.fullmatch(kind + r"/[a-z0-9-]+/", route):
-                raise ValueError(f"Неизвестный адрес материала {url}")
-            entries.append(page_data(out / route / "index.html", url, route, examples))
-        desc = label(index.select_one('meta[name="description"]')["content"])
-        listing = Page(
-            site + kind + "/",
-            name,
-            desc,
-            desc + "\n\n" + "\n".join(e.link() for e in entries),
-        )
-        groups[name] = [listing, *entries]
+        groups[name] = []
+        number = 1
+        while True:
+            path = folder if number == 1 else folder / "page" / str(number)
+            url = site + path.relative_to(out).as_posix() + "/"
+            index = BeautifulSoup(
+                (path / "index.html").read_text("utf8"), "html.parser"
+            )
+            entries = []
+            for link in index.select("a[data-topic],a.item"):
+                address = urljoin(url, link["href"])
+                route = address.removeprefix(site)
+                if not re.fullmatch(kind + r"/[a-z0-9-]+/", route):
+                    raise ValueError(f"Неизвестный адрес материала {address}")
+                entries.append(
+                    page_data(out / route / "index.html", address, route, examples)
+                )
+            desc = label(index.select_one('meta[name="description"]')["content"])
+            title = name if number == 1 else f"{name} — страница {number}"
+            listing = Page(
+                url, title, desc, desc + "\n\n" + "\n".join(e.link() for e in entries)
+            )
+            groups[name].extend([listing, *entries])
+            if not index.select_one('.pager a[rel="next"]'):
+                break
+            number += 1
     for name, pages in groups.items():
         short.extend(["## " + name, "\n".join(p.link() for p in pages)])
         full.extend(p.section() for p in pages)

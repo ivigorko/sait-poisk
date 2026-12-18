@@ -317,6 +317,129 @@ em {
   min-height: 35vh;
 }
 
+.byline a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .46em;
+  font-kerning: none;
+  white-space: nowrap;
+}
+.signature { position: relative; }
+.signature::after, .panels::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 .04em;
+  height: 1px;
+  background: var(--hot);
+  transform-origin: bottom left;
+}
+@media (hover: hover) and (pointer: fine) {
+  .byline a:hover .signature::after { transform: scaleY(2); }
+}
+.panels { display: none; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .byline [data-fold="waiting"] .mark,
+  .byline [data-fold] .signature { opacity: 0; }
+  [data-fold="running"] .mark::before {
+    transform-origin: right bottom;
+    animation: signature-left .5s var(--ease) both;
+  }
+  [data-fold="running"] .mark::after {
+    transform-origin: left bottom;
+    animation: signature-right .5s .08s var(--ease) both;
+  }
+  .byline .panels {
+    pointer-events: none;
+    display: block;
+    position: absolute;
+    inset: 0 0 0 auto;
+    white-space: pre;
+  }
+  .panels > span {
+    position: relative;
+    display: inline-block;
+    perspective: 3em;
+  }
+  .panels > span::before, .panels > span::after {
+    content: attr(data-letter);
+    display: block;
+    clip-path: inset(0 0 49% 0);
+    transform-origin: 50% 50%;
+    animation: signature-hinge .5s calc(.24s + var(--step) * .06s) var(--ease) both;
+  }
+  .panels > span::after {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(50% 0 0 0);
+    animation-name: signature-latch;
+  }
+  .panels::after { animation: signature-lock 1.2s linear both; }
+  @keyframes signature-left {
+    from { opacity: 0; transform: translate(-55%,-45%) rotate(-105deg); }
+    70% { opacity: 1; transform: rotate(6deg); }
+    to { transform: none; }
+  }
+  @keyframes signature-right {
+    from { opacity: 0; transform: translate(80%,35%) rotate(120deg); }
+    70% { opacity: 1; transform: rotate(-7deg); }
+    to { transform: none; }
+  }
+  @keyframes signature-hinge {
+    from { opacity: 0; transform: translate(-70%,-38%) rotateX(95deg) rotateY(-65deg); }
+    55% { opacity: 1; transform: translateY(-12%) rotateX(32deg); }
+    80% { transform: translateY(3%) rotateX(-8deg); }
+    to { transform: none; }
+  }
+  @keyframes signature-latch {
+    from { opacity: 0; transform: translate(70%,38%) rotateX(-95deg) rotateY(65deg); }
+    55% { opacity: 1; transform: translateY(12%) rotateX(-32deg); }
+    80% { transform: translateY(-3%) rotateX(8deg); }
+    to { transform: none; }
+  }
+  @keyframes signature-lock {
+    0%, 23% { opacity: 0; transform: scaleX(.04) scaleY(3); }
+    35% { opacity: 1; transform: scaleX(.16) scaleY(2); }
+    81% { transform: scaleX(1) scaleY(2); }
+    91% { transform: scaleX(1) scaleY(3); }
+    to { transform: none; }
+  }
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: clamp(32px, 5vw, 72px) auto 0;
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+.pager :is(a, button, [aria-current]) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 46px;
+  min-height: 46px;
+  border: 1px solid var(--rule);
+  border-radius: 40px;
+  font-weight: 550;
+  padding: 0 .75rem;
+  transition: background .2s, border-color .2s;
+}
+.pager [aria-current] { background: var(--ink); color: white; border-color: var(--ink); }
+.pager :is(a,button):not([aria-current]):is(:hover,:focus-visible) {
+  background: var(--hot);
+  border-color: var(--hot);
+}
+#matches p[role] { color: var(--muted); margin: 0 0 1.5rem; scroll-margin-top: 6rem; }
+.index .directory + .search + .blog-services + #more { margin-top: 0; }
+@media (width <= 560px) {
+  .pager { gap: 5px; }
+  .pager :is(a,button,[aria-current]) { min-width: 39px; padding: 0 .45rem; }
+  .pager [rel=prev],.pager [rel=next] { order: 2; flex: 1 1 40%; }
+  .pager:has([rel])::after { content: ""; flex-basis: 100%; order: 1; }
+}
+
 .filtered .more {
   padding: 0;
   margin: 0;
@@ -998,16 +1121,14 @@ details[open] summary::after {
 
   .byline {
     font-size: .9375rem;
-    gap: 8px 16px;
+    gap: 8px .7rem;
   }
 
   .byline b {
     font-size: 0.94rem;
   }
 
-  .byline .mark {
-    display: none;
-  }
+  .byline .mark { font-size: .86rem; }
 
   .summary h2,
   .titleblock h1 {

@@ -160,13 +160,10 @@ def build_pages(out, root=ROOT):
         f"User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8"
     )
     build_llms(out, SITE, ROUTES, SECTIONS)
-    (out / "404.html").write_text(
-        f'''<!doctype html><html lang="ru"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Страница не найдена | Сайт и поиск</title><link rel="stylesheet" href="{SITE}assets/studio.css">
-<main class="wrap chapter"><h1>Страница не найдена</h1><a class="button accent" href="{SITE}">На главную</a></main></html>''',
-        encoding="utf8",
-    )
+    error = (root / "base/404.html").read_text("utf8")
+    if "blog" not in sections:
+        error = error.replace('<a href="/blog/">Блог</a>', "")
+    (out / "404.html").write_text(error, encoding="utf8")
 
 
 if __name__ == "__main__":

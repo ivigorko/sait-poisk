@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import urljoin
 
 import yaml
 from bs4 import BeautifulSoup
@@ -50,8 +51,16 @@ class BlogTest(unittest.TestCase):
         listing = (self.out / "blog/index.html").read_text("utf8")
         data = schema(listing)
         self.assertEqual(data["@type"], "Blog")
-        self.assertEqual(listing.count('data-topic="'), len(entries))
-        self.assertEqual(len(data["blogPost"]), len(entries))
+        pages = [
+            listing,
+            *(
+                f.read_text("utf8")
+                for f in (self.out / "blog/page").glob("*/index.html")
+            ),
+        ]
+        self.assertEqual(sum(p.count('data-topic="') for p in pages), len(entries))
+        listed = [entry["@id"] for page in pages for entry in schema(page)["blogPost"]]
+        self.assertEqual(len(listed), len(entries))
         self.assertIn('href="./blog/"', (self.out / "index.html").read_text("utf8"))
         for e in entries:
             with self.subTest(slug=e["slug"]):
@@ -75,7 +84,13 @@ class BlogTest(unittest.TestCase):
                     obj["dateModified"], str(e.get("modified") or e["date"])
                 )
                 self.assertEqual(obj["image"], SITE + e["cover"].lstrip("/"))
-                self.assertIn(obj["@id"], [entry["@id"] for entry in data["blogPost"]])
+                self.assertIn(obj["@id"], listed)
+                if e["author"] == "Сайт и поиск":
+                    doc = BeautifulSoup(html, "html.parser")
+                    self.assertEqual(
+                        doc.select_one(".byline a[rel=author]")["href"], "/o-studii/"
+                    )
+                    self.assertEqual(obj["author"]["url"], SITE + "o-studii/")
                 page = obj["mainEntityOfPage"]
                 self.assertEqual(page["lastReviewed"], e["checked"])
                 self.assertEqual(
@@ -124,6 +139,7 @@ class BlogTest(unittest.TestCase):
         self.write()
         html = (self.out / "blog/test/index.html").read_text("utf8")
         self.assertEqual(schema(html)["author"]["@type"], "Person")
+        self.assertNotIn('rel="author"', html)
         self.assertIn('class="cases"', html)
         self.assertIn('class="check"', html)
         self.assertIn("&lt;/script&gt;", html)
@@ -190,6 +206,54 @@ class BlogTest(unittest.TestCase):
         ]
         order_posts(items, [])
         self.assertEqual(items[0]["slug"], "new")
+
+    def test_archive_boundaries_and_discovery(self):
+        self.mock_project()
+        for i in range(1, 19):
+            slug = f"entry-{i:02}"
+            data = dict(self.data, slug=slug, title=f"Статья {i}")
+            self.file.with_name(slug + ".md").write_text(
+                "---\n" + yaml.safe_dump(data) + "---\n## Глава\n\nТекст", "utf8"
+            )
+            if i not in (9, 10, 17, 18):
+                continue
+            with self.subTest(count=i):
+                dest = self.out / str(i)
+                build_pages(dest, self.root)
+                sizes = {9: [9], 10: [9, 1], 17: [9, 8], 18: [9, 8, 1]}[i]
+                found = []
+                for n, size in enumerate(sizes, 1):
+                    route = "blog/" if n == 1 else f"blog/page/{n}/"
+                    raw = (dest / route / "index.html").read_text("utf8")
+                    doc = BeautifulSoup(raw, "html.parser")
+                    self.assertEqual(
+                        doc.select_one("link[rel=canonical]")["href"], SITE + route
+                    )
+                    self.assertEqual(len(doc.select("a.spot")), int(n == 1))
+                    links = [
+                        urljoin(SITE + route, t["href"])
+                        for t in doc.select("a[data-topic]")
+                    ]
+                    self.assertEqual(len(links), size)
+                    self.assertEqual(links, [t["url"] for t in schema(raw)["blogPost"]])
+                    self.assertEqual(
+                        bool(doc.select(".pager a[rel=next]")), n < len(sizes)
+                    )
+                    self.assertEqual(bool(doc.select(".pager a[rel=prev]")), n > 1)
+                    for filename in ["sitemap.xml", "llms.txt", "llms-full.txt"]:
+                        self.assertIn(SITE + route, (dest / filename).read_text("utf8"))
+                    found.extend(links)
+                self.assertEqual(
+                    found, [SITE + f"blog/entry-{j:02}/" for j in range(1, i + 1)]
+                )
+                files = list((dest / "assets").glob("blog-*.json"))
+                self.assertEqual(len(files), int(i > 9))
+                if files:
+                    catalog = json.loads(files[0].read_text("utf8"))
+                    self.assertEqual(
+                        found, [SITE + "blog/" + v["slug"] + "/" for v in catalog]
+                    )
+                self.assertFalse((dest / "blog/page/1").exists())
 
     def test_missing_cover(self):
         self.mock_project()

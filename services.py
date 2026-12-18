@@ -607,9 +607,11 @@ def structured_data(markup, route, site):
             "publisher": {"@id": site + "#studio"},
         }
     )
-    if route in ("pilot/", "blog/"):
+    if route in ("pilot/", "blog/") or route.startswith("blog/page/"):
         chain = [("Главная", site)]
-        if route != "blog/":
+        if route.startswith("blog/page/"):
+            chain.append(("Блог", site + "blog/"))
+        elif route != "blog/":
             parent = SEO
             chain.append((NAMES[parent], site + parent + "/"))
         chain.append((doc.title.get_text().split(" | ")[0], site + route))

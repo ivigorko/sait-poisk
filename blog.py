@@ -1,7 +1,9 @@
 """Страницы блога для GitHub Pages и статического хостинга."""
 
+import json
 import re
 from datetime import date
+from hashlib import sha256
 from html import escape, unescape
 from math import ceil
 
@@ -38,8 +40,7 @@ close = icon('<path d="M5 5l14 14M19 5L5 19"/>')
 printicon = icon('<path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/>')
 
 
-def frame(root, title, desc, body, kind):
-    site = "../" if kind == "index" else "../../"
+def frame(root, title, desc, body, kind, site="../../"):
     source = (root / "base/index.html").read_text("utf8")
     cta = re.search(r'<a class="button dark header-cta".*?</a>', source)[0].replace(
         'href="#request"', f'href="{site}#request"'
@@ -52,24 +53,63 @@ def frame(root, title, desc, body, kind):
     <html lang="ru" id="top"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)} | Сайт и поиск</title><meta name="description" content="{escape(desc)}"><meta name="robots" content="noindex,nofollow">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff5225' d='M1 36L20 3V36ZM23 36V12L39 36Z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="{site}assets/editorial.css?v=seo7"><link rel="stylesheet" href="{site}assets/blog.css?v=articles1"><script defer src="{site}assets/blog.js?v=seo2"></script></head>
+    <link rel="stylesheet" href="{site}assets/editorial.css?v=seo7"><link rel="stylesheet" href="{site}assets/blog.css?v=author1"><script defer src="{site}assets/blog.js?v=author1"></script></head>
     <body class="{kind}"><a href="#main" class="skip">К содержанию</a>{nav}<main id="main">{body}</main><footer></footer></body></html>'''
 
 
-def directory(items):
+PAGE_SIZE = 8
+
+
+def archive_route(number):
+    return "blog/" if number == 1 else f"blog/page/{number}/"
+
+
+def pager(number, total):
+    if total < 2:
+        return ""
+
+    def link(n, text, rel=""):
+        attr = f' rel="{rel}"' if rel else f' aria-label="Страница {n}"'
+        return f'<a href="/{archive_route(n)}"{attr}>{text}</a>'
+
+    parts = [link(number - 1, "Назад", "prev")] if number > 1 else []
+    previous = 0
+    for n in range(1, total + 1):
+        if total > 5 and n not in (1, total) and abs(n - number) > 1:
+            continue
+        if n > previous + 1:
+            parts.append('<span aria-hidden="true">…</span>')
+        parts.append(
+            f'<span aria-current="page">{n}</span>' if n == number else link(n, n)
+        )
+        previous = n
+    if number < total:
+        parts.append(link(number + 1, "Далее", "next"))
+    return (
+        '<nav class="pager" id="pages" aria-label="Страницы блога">'
+        + "".join(parts)
+        + "</nav>"
+    )
+
+
+def directory(items, number, total, prefix, catalog):
     buttons = "".join(
         f'<button id="topic-{n}" aria-pressed="{str(not n).lower()}" type="button">{c}</button>'
         for n, c in enumerate(categories)
     )
-    spot = card(items[0], "../", True)
-    return f'''<div class="wrap"><div class="directory">
+    spot = card(items[0], prefix, True) if number == 1 else ""
+    rest = items[1:] if spot else items
+    caption = "Ещё в блоге" if spot else f"Страница {number} из {total}"
+    return f'''<div class="wrap" data-catalog="{catalog}" data-size="{PAGE_SIZE}"><div class="directory">
     <h1>Блог<span class="stop">.</span></h1>
     <div class="tools"><div class="filters" role="group" aria-label="Рубрика">{buttons}</div>
     <button class="find" aria-label="Поиск по блогу" aria-expanded="false" aria-controls="search">{lens}{close}</button></div></div>
     <div class="search" id="search" hidden>{lens}<input type="search" id="query" placeholder="Что хотите найти?" aria-label="Поиск по статьям"><span role="status" id="count"></span></div>
-    <p class="blog-services">Продвигаем сайты в Яндексе и Google за {MONTH}. <a href="../ceny/">Сравнить условия SEO</a></p>
+    <p class="blog-services">Продвигаем сайты в Яндексе и Google за {MONTH}. <a href="{prefix}ceny/">Сравнить условия SEO</a></p>
     {spot}
-    <section class="more" id="more"{" hidden" if len(items) == 1 else ""}><h2>Ещё в блоге</h2><div class="tiles">{"".join(card(item, "../") for item in items[1:])}</div></section>
+    <section class="more" id="more"{" hidden" if not rest else ""}><h2>{caption}</h2><div class="tiles">{"".join(card(item, prefix) for item in rest)}</div></section>
+    {pager(number, total)}
+    <div id="matches" hidden><p role="status" tabindex="-1"></p><div class="tiles"></div><nav class="pager" aria-label="Страницы результатов"></nav></div>
     <div class="nothing" hidden><h2>По этому запросу статей нет</h2><button class="text-link">Сбросить фильтры</button></div></div>'''
 
 
@@ -102,21 +142,23 @@ def duration(item):
     return f'<span class="duration">{clock}{item["minutes"]} мин</span>'
 
 
+def search_words(item):
+    return " ".join(
+        [
+            item["title"],
+            item["topic"],
+            item["description"],
+            item["answer"],
+            *item["headings"],
+        ]
+    )
+
+
 def card(item, prefix, lead=False):
     topic = item["topic"]
     desc = escape(item["description"])
     meta = f'<div class="meta"><span class="theme">{topic}</span>{duration(item)}</div>'
-    words = escape(
-        " ".join(
-            [
-                item["title"],
-                topic,
-                item["description"],
-                item["answer"],
-                *item["headings"],
-            ]
-        )
-    )
+    words = escape(search_words(item))
     link = f'<a class="{"spot" if lead else "teaser"}" href="{prefix}blog/{item["slug"]}/" data-topic="{topic}" data-words="{words}">'
     if lead:
         return f'{link}{photo(item, prefix)}<div class="summary">{meta}<h2>{headline(item)}</h2><p>{desc}</p><span class="button accent">{book} Читать статью</span></div></a>'
@@ -226,10 +268,13 @@ def post(item, items):
     related = ""
     if more:
         related = f"""<section class="wrap more related"><h2>Читайте также</h2><div class="tiles">{"".join(card(p, "../../") for p in more)}</div></section>"""
+    author = escape(item["author"])
+    if item["author"] == STUDIO:
+        author = f'<a href="/o-studii/" rel="author"><span class="mark" aria-hidden="true"></span><span class="signature">{author}</span></a>'
     return f"""<div class="progress" aria-hidden="true"></div>
     <article class="wrap"><nav class="crumbs" aria-label="Путь к статье"><a href="../">Блог</a><span>/</span><a href="../#topic-{categories.index(topic)}">{topic}</a></nav>
     <div class="opening"><div class="titleblock"><h1>{headline(item)}</h1><p>{escape(item["answer"])}</p>
-    <div class="byline"><b><span class="mark"></span>{escape(item["author"])}</b>{stamp(item["date"])}{duration(item)}</div></div>{photo(item, "../../")}</div>
+    <div class="byline"><b>{author}</b>{stamp(item["date"])}{duration(item)}</div></div>{photo(item, "../../")}</div>
     <div class="reading"><aside class="guide"><nav aria-label="Содержание"><strong>В статье</strong>{toc}</nav>
     <button class="print-link text-link">{printicon}Распечатать</button></aside>
     <div class="copy">{item["sections"]}{item["check"]}
@@ -243,7 +288,6 @@ def render_blog(out, root, items, site):
     order_posts(items, blog_history(root))
     title = "Блог студии о сайтах, поиске и заявках"
     desc = "Практические материалы для предпринимателей. Как выбрать разработчика, проверить отчёт по SEO и понять, почему сайт не приносит заявок."
-    publish(out, "blog", frame(root, title, desc, directory(items), "index"))
     org = {
         "@type": "Organization",
         "name": STUDIO,
@@ -257,14 +301,7 @@ def render_blog(out, root, items, site):
         "name": title,
     }
     entries = []
-    schemas = {
-        "blog/": {
-            **blog,
-            "publisher": org,
-            "blogPost": entries,
-            "image": site + items[0]["cover"][1:],
-        }
-    }
+    schemas = {}
     for item in items:
         route = "blog/" + item["slug"] + "/"
         url = site + route
@@ -289,7 +326,7 @@ def render_blog(out, root, items, site):
             "abstract": item["answer"],
             "dateModified": item["modified"],
             "image": site + item["cover"][1:],
-            "author": org
+            "author": {**org, "url": site + "o-studii/"}
             if item["author"] == STUDIO
             else {"@type": "Person", "name": item["author"]},
             "wordCount": item["words"],
@@ -308,5 +345,37 @@ def render_blog(out, root, items, site):
                     ],
                 },
             },
+        }
+    total = max(1, ceil((len(items) - 1) / PAGE_SIZE))
+    catalog = ""
+    if total > 1:
+        fields = ("title", "slug", "topic", "description", "cover", "alt", "minutes")
+        records = [
+            {**{k: item[k] for k in fields}, "words": search_words(item)}
+            for item in items
+        ]
+        data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).encode()
+        catalog = "/assets/blog-" + sha256(data).hexdigest()[:12] + ".json"
+        (out / catalog[1:]).write_bytes(data)
+    for number in range(1, total + 1):
+        route = archive_route(number)
+        first = number == 1
+        start = 0 if first else 1 + (number - 1) * PAGE_SIZE
+        selection = slice(start, 1 + number * PAGE_SIZE)
+        prefix = "../" if first else "../../../"
+        heading = title if first else f"{title} — страница {number}"
+        summary = (
+            desc if first else f"Страница {number} архива. " + items[start]["title"]
+        )
+        html = directory(items[selection], number, total, prefix, catalog)
+        publish(out, route, frame(root, heading, summary, html, "index", prefix))
+        schemas[route] = {
+            **blog,
+            "name": heading,
+            "@id": site + route + "#blog",
+            "url": site + route,
+            "publisher": org,
+            "blogPost": entries[selection],
+            "image": site + items[start]["cover"][1:],
         }
     return schemas

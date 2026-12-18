@@ -87,6 +87,23 @@ def check(folder):
         desktop.route("**/*", local)
         desktop.on("pageerror", lambda exc: errors.append(str(exc)))
         desktop.set_default_timeout(5000)
+        page.emulate_media(reduced_motion="reduce")
+        page.goto(ORIGIN + "/404.html")
+        page.evaluate("document.fonts.ready")
+        for width in (320, 390, 768, 820, 1280):
+            page.set_viewport_size({"width": width, "height": 840})
+            assert not page.evaluate(CHECK_LAYOUT), ("404", width)
+            assert page.locator(".replay").is_hidden()
+            assert page.locator(".absent").is_visible()
+            assert page.locator(".glass .gap b").inner_text() == "404"
+            for link in page.locator(".mast a, .actions a").all():
+                box = link.bounding_box()
+                assert (
+                    box and box["x"] >= -1 and box["x"] + box["width"] <= width + 1
+                ), ("404", width)
+        page.emulate_media(reduced_motion="no-preference")
+        assert not errors, errors
+        signature_checked = False
         for file in pages:
             page.goto(
                 ORIGIN
@@ -97,6 +114,21 @@ def check(folder):
             if not button.count():
                 assert "raboty" in file.parts, file
                 continue
+            author = page.locator(".byline a[rel=author]")
+            if not signature_checked and author.count():
+                page.set_viewport_size({"width": 390, "height": 240})
+                page.reload()
+                page.evaluate("document.fonts.ready")
+                assert author.get_attribute("data-fold") == "waiting", file
+                author.scroll_into_view_if_needed()
+                page.locator(".byline [data-fold=running] .panels").wait_for(
+                    state="attached"
+                )
+                page.locator(".byline [data-fold]").wait_for(state="detached")
+                assert author.inner_text() == "Сайт и поиск", file
+                assert author.get_attribute("href") == "/o-studii/", file
+                page.evaluate("window.scrollTo(0,0)")
+                signature_checked = True
             desktop.goto(page.url)
             desktop.evaluate("document.fonts.ready")
             assert not desktop.locator(".back-top, .skip-film").count(), file

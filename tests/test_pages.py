@@ -78,4 +78,23 @@ class PagesTest(unittest.TestCase):
                     self.assertTrue(dest.is_file(), link)
                     if target.fragment:
                         self.assertIn(f'id="{target.fragment}"', dest.read_text("utf8"))
-            self.assertIn("noindex", (out / "404.html").read_text("utf8"))
+            error = BeautifulSoup((out / "404.html").read_text("utf8"), "html.parser")
+            self.assertEqual(
+                error.select_one("meta[name=robots]")["content"], "noindex"
+            )
+            self.assertNotIn(SITE + "404.html", urls)
+            self.assertIn("404", error.select_one(".error").text)
+            self.assertEqual(
+                error.select_one(".actions .accent")["href"],
+                "/seo-prodvizhenie/#request",
+            )
+            for el in error.select("a[href],link[href],img[src],script[src]"):
+                ref = el.get("href") or el["src"]
+                self.assertTrue(ref.startswith("/"), ref)
+                u = urlsplit(ref)
+                dest = out / u.path.lstrip("/")
+                if dest.is_dir():
+                    dest = dest / "index.html"
+                self.assertTrue(dest.is_file(), ref)
+                if u.fragment:
+                    self.assertIn(f'id="{u.fragment}"', dest.read_text("utf8"))
