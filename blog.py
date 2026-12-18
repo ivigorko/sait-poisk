@@ -51,7 +51,7 @@ def frame(root, title, desc, body, kind):
     <html lang="ru" id="top"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)} | Сайт и поиск</title><meta name="description" content="{escape(desc)}"><meta name="robots" content="noindex,nofollow">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff5225' d='M1 36L20 3V36ZM23 36V12L39 36Z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="{site}assets/editorial.css?v=seo7"><link rel="stylesheet" href="{site}assets/blog.css?v=seo7"><script defer src="{site}assets/blog.js?v=seo2"></script></head>
+    <link rel="stylesheet" href="{site}assets/editorial.css?v=seo7"><link rel="stylesheet" href="{site}assets/blog.css?v=articles1"><script defer src="{site}assets/blog.js?v=seo2"></script></head>
     <body class="{kind}"><a href="#main" class="skip">К содержанию</a>{nav}<main id="main">{body}</main><footer></footer></body></html>'''
 
 

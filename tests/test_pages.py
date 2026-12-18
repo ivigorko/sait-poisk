@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
+from bs4 import BeautifulSoup
+
 from build_pages import LEAD_API, ROUTES, SITE, build_pages
 
 
@@ -24,12 +26,26 @@ class PagesTest(unittest.TestCase):
                 url = SITE + path.relative_to(out).as_posix().removesuffix("index.html")
                 self.assertIn(url, urls)
                 self.assertIn(f'<link rel="canonical" href="{url}">', html)
-                self.assertNotIn("noindex", html)
+                # Текст статьи может объяснять, как снять запрет на индексацию.
+                doc = BeautifulSoup(html, "html.parser")
+                self.assertIsNotNone(doc.select_one('meta[name="robots" i]'))
+                for tag in doc.select("meta[name][content]"):
+                    if tag["name"].lower() in {
+                        "robots",
+                        "googlebot",
+                        "yandex",
+                        "bingbot",
+                    }:
+                        self.assertNotRegex(
+                            tag["content"].lower(), r"\b(noindex|none)\b"
+                        )
                 head = html.split("</head>")[0]
                 self.assertEqual(html.count('src="/assets/metrika.js"'), 1)
                 self.assertIn('<script defer src="/assets/metrika.js"></script>', head)
                 self.assertEqual(
-                    head.count('<meta name="yandex-verification" content="1b113aea3d9ff181">'),
+                    head.count(
+                        '<meta name="yandex-verification" content="1b113aea3d9ff181">'
+                    ),
                     int(url == SITE),
                 )
                 if path.parent.relative_to(out).as_posix().strip(".") in ROUTES:

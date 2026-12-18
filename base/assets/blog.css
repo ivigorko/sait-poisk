@@ -1125,6 +1125,54 @@ details[open] summary::after {
   overflow: auto;
 }
 
+.copy table {
+  width: 100%;
+  margin: 1.65rem 0;
+  border-collapse: collapse;
+  font-size: clamp(1rem, 1.32vw, 1.2rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.42;
+  text-align: left;
+  hyphens: auto;
+}
+.copy :is(th, td) {
+  padding: .85em .65em;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+}
+.copy th {
+  font-weight: 600;
+  background: #eae9e5;
+  border-top: 2px solid var(--hot);
+}
+.copy th:first-child { width: 42%; }
+.copy tbody tr { break-inside: avoid; }
+.copy section a[href$=".xlsx"] {
+  display: inline-block;
+  padding: .8em 1em;
+  color: var(--ink);
+  font-size: .94em;
+  font-weight: 560;
+  line-height: 1.35;
+  border-radius: .6em;
+  background: var(--tint);
+  text-decoration: none;
+}
+.copy section a[href$=".xlsx"]:is(:hover, :focus-visible) {
+  background: #ffcab6;
+}
+@media (max-width: 550px) {
+  .copy table { font-size: .94rem; }
+  .copy :is(th, td) { padding: .8em .32em; }
+  .copy th:first-child { width: 39%; }
+  .copy table:has(th:nth-child(3)) td:not(:first-child) {
+    overflow-wrap: normal;
+    hyphens: auto;
+  }
+  .copy table:has(th:nth-child(3)) th:first-child { width: 35%; }
+  .copy table:has(th:nth-child(3)) { letter-spacing: -.012em; }
+}
+
 .copy .basis {
   border-top: 1px solid var(--rule);
   padding-top: 1.25rem;

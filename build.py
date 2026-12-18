@@ -16,7 +16,7 @@ SECTIONS = {"blog": "Блог", "raboty": "Работы"}
 TARGETS = {"SEO": "pilot/", "Первый месяц": "pilot/", "Разработка": ""}
 SAMPLES = {"blog/net-zayavok", "raboty/sait-i-poisk"}
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-MD = MarkdownIt("commonmark", {"html": False})
+MD = MarkdownIt("commonmark", {"html": False}).enable("table")
 
 
 def read_entry(path, samples=False):
