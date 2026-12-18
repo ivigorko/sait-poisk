@@ -23,6 +23,15 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests
       - run: python build_pages.py _site
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: qa/package-lock.json
+      - name: Подготовка адаптивных изображений и стилей
+        run: |
+          npm ci --prefix qa --ignore-scripts --no-audit --no-fund
+          node qa/optimize.mjs _site
       - name: Установка Chromium для проверки вёрстки
         run: |
           python -m pip install playwright==1.61.0
@@ -30,6 +39,15 @@ jobs:
       - name: Проверка вёрстки и меню на телефонах, планшетах и компьютерах
         timeout-minutes: 10
         run: python qa/check_menu.py _site
+      - name: Проверка анимаций и целей Метрики без отправки данных
+        timeout-minutes: 3
+        run: python qa/check_speed_ui.py _site
+      - name: Проверка скорости в Chromium перед публикацией
+        timeout-minutes: 15
+        run: |
+          export CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-linux64/chrome-headless-shell"
+          test -x "$CHROME_PATH"
+          node qa/performance.mjs _site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site

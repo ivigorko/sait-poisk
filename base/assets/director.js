@@ -73,6 +73,7 @@
     stop.hidden = true;
   }
   function playStory() {
+    prepareStage();
     if (!active() || !scrollFilm) return;
     cancelDemo();
     doc.classList.add('playing');
@@ -299,10 +300,18 @@
     }});
   }
 
+  // Геометрию сцены измеряем после вступления, когда портрет уже не масштабируется.
+  function prepareStage() {
+    if (context || !active() || !doc.classList.contains('directing')) return;
+    if (init && init.progress() < 1) init.progress(1);
+    context=gsap.context(stage);
+    scrollFilm.refresh();
+  }
   function prepareChapters() {
     if (tailFrame) cancelAnimationFrame(tailFrame);
     tailFrame=0;
     if (tail || !active()) return;
+    prepareStage();
     tail=gsap.context(function(){chapters();drawTrail();});
     ScrollTrigger.refresh();
   }
@@ -320,6 +329,8 @@
     if (tail) { tail.revert(); tail=null; }
     cancelDemo();
     if (context) context.revert();
+    context=null;
+    scrollFilm=null;
     if (init && init.progress() < 1) init.progress(1);
     journeyState(0);
     placePlay();
@@ -328,8 +339,8 @@
     currentWidth = window.innerWidth;
     currentHeight = window.innerHeight;
     if (!active()) return;
-    context=gsap.context(stage);
-    ScrollTrigger.refresh();
+    if (window.scrollY>1 || location.hash || resetAnchor) prepareStage();
+    else screen.style.setProperty('--pin', px(Math.min(0, frame.offsetHeight-screen.offsetHeight)));
     if (!resetAnchor && location.hash && location.hash !== '#offer') {
       const destination=document.getElementById(location.hash.slice(1));
       if (destination) destination.scrollIntoView({behavior:'instant'});
@@ -355,9 +366,13 @@
   function start() {
     reflow();
     openingMotion();
+    if (init) init.eventCallback('onComplete', function () {
+      if (window.requestIdleCallback) window.requestIdleCallback(prepareStage, {timeout:500});
+      else requestAnimationFrame(prepareStage);
+    });
     window.addEventListener('scroll',function () {
+      if (window.scrollY>1) prepareStage();
       if (window.scrollY>80) ensureChapters();
-      if (init && init.progress() < 1 && window.scrollY > 1) init.progress(1);
     },{passive:true});
     window.addEventListener('resize',function(){ resize(false); },{passive:true});
     reduce.addEventListener('change',function(){if(init)init.progress(1); reflow();});

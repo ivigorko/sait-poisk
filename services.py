@@ -556,7 +556,7 @@ def render_service(markup, slug, out, site):
         fragment('<link rel="stylesheet" href="/assets/services.css?v=seo5">')
     )
     for el in doc.select('script[src*="director.js"]'):
-        el["src"] = "/assets/director.js?v=studio6"
+        el["src"] = "/assets/director.js?v=studio7"
     fmt = TemplateFormatter(
         entity_substitution=HTMLFormatter.REGISTRY["minimal"].entity_substitution,
         void_element_close_prefix="",

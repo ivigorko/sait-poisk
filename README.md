@@ -6,16 +6,49 @@
 
 ## Сборка
 
-В отдельном окружении Python 3.12 из корня проекта выполните команды
+Для сборки нужны Python 3.12 и Node.js 24. В отдельном окружении из корня проекта выполните команды
 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests
 python build_pages.py _site
-python -m http.server 8000 --directory _site
+npm ci --prefix qa --ignore-scripts --no-audit --no-fund
+node qa/optimize.mjs _site
+python -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
 Используйте пустой каталог для каждой сборки. После отправки изменений в main GitHub Actions проверяет проект и публикует только файлы из _site. Для переноса замените SITE в build_pages.py на новый адрес с завершающей косой чертой и проверьте настройки индексации. До переключения домена согласуйте новый источник и маршруты с обработчиком заявок.
+
+## Проверки перед публикацией
+
+Оптимизатор создаёт варианты обложек и иллюстраций в готовой сборке и объединяет стили в исходном порядке. Загружайте в редактор одну качественную обложку. Оригиналы остаются доступны в статьях, разметке и социальных сетях.
+
+Для локальной проверки выполните команды после сборки
+
+```sh
+python -m pip install playwright==1.61.0
+python -m playwright install chromium --only-shell
+python qa/check_menu.py _site
+python qa/check_speed_ui.py _site
+```
+
+Для воспроизводимого замера используйте Chrome Headless Shell 149.0.7827.55 из Playwright 1.61.0. При обновлении Playwright проверьте путь к браузеру в рабочем процессе GitHub и повторите исходные замеры. В Windows PowerShell при стандартной установке запустите
+
+```powershell
+$env:CHROME_PATH = "$env:LOCALAPPDATA\ms-playwright\chromium_headless_shell-1228\chrome-headless-shell-win64\chrome-headless-shell.exe"
+node qa/performance.mjs _site
+```
+
+В Linux x64 при стандартной установке запустите
+
+```sh
+export CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-linux64/chrome-headless-shell"
+node qa/performance.mjs _site
+```
+
+Для каждого адреса Lighthouse трижды открывает страницу с чистым кэшем. На мобильном профиле проверяются главная, три страницы услуг и блог. На компьютере проверяются главная и блог. Медиана каждого показателя попадает в сводку GitHub Actions. Если медиана превышает 2,5 с для LCP, 0,1 для CLS, 600 мс для TBT или 600 КиБ переданных данных, выпуск останавливается. При TBT выше 200 мс или оценке ниже 90 баллов появляется предупреждение. Это внутренние лимиты проекта.
+
+Скорость измеряется на локальной копии с gzip. Внешний счётчик на ней не работает. Отдельная проверка перехватывает запросы в браузере, сверяет очередь целей и имитирует ошибку и успех формы. После выпуска отдельно проверьте основной домен, сеть и загрузку реального счётчика.
 
 ## Редактор
 

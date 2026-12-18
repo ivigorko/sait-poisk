@@ -117,6 +117,8 @@
       link.dataset.topic = item.topic;
       link.dataset.words = item.words;
       const img = link.querySelector("img");
+      if (item.srcset) img.srcset = item.srcset;
+      else img.removeAttribute("srcset");
       img.src = item.cover;
       img.alt = item.alt;
       link.querySelector(".theme").textContent = item.topic;

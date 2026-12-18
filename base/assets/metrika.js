@@ -10,6 +10,8 @@
   window.ym.l = Date.now();
   const tag = document.createElement('script');
   tag.async = true;
+  // Загружаем сразу. При слабом соединении первыми нужны стили, шрифты и первый экран.
+  tag.fetchPriority = 'low';
   tag.src = 'https://mc.yandex.ru/metrika/tag.js?id=' + counter;
   document.head.appendChild(tag);
   window.ym(counter, 'init', {

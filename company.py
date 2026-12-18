@@ -84,6 +84,22 @@ def navigation(html, route, sections):
         flags=re.DOTALL,
     )
     local = current in (*LABELS, "pilot", "")
+    if local:
+        # Зарезервировать место шапки до первого отображения основного содержимого.
+        # При изменении размера окна измерение повторяет navigation.js.
+        html = html.replace(
+            "</header>",
+            """</header><script>
+            (function () {
+              const root = document.documentElement;
+              const header = document.querySelector('body > header');
+              if (!header) return;
+              root.style.setProperty('--bar-height', header.offsetHeight + 'px');
+              root.classList.add('floating-nav');
+            }());
+            </script>""",
+            1,
+        )
     target = "#faq" if local else "/#faq"
     if local or current in PAGES or current == "blog":
         offerings = "".join(link(path, title) for path, title in LABELS.items())

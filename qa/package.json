@@ -1,0 +1,10 @@
+{
+  "name": "saitipoisk-qa",
+  "private": true,
+  "engines": { "node": ">=22.19" },
+  "dependencies": {
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.9.0",
+    "sharp": "0.35.6"
+  }
+}
