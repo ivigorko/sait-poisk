@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 
 from blog import render_blog
 from build import ROOT, SECTIONS, publish, read_entry, render_section
+from company import navigation, render_company
 from llms import build_llms
 from services import TEMPLATES, render_service, structured_data
 
@@ -139,6 +140,7 @@ def build_pages(out, root=ROOT):
             slug,
             render_service(service_page(html, slug, sections), slug, out, SITE),
         )
+    schemas.update(render_company(out, root, SITE, LEAD_API))
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for path in sorted(out.rglob("index.html")):
         route = path.relative_to(out).as_posix().removesuffix("index.html")
@@ -147,6 +149,7 @@ def build_pages(out, root=ROOT):
             html = re.sub(
                 r'<a href="(?:\.\./)+' + missing + r'/index\.html">[^<]*</a>', "", html
             )
+        html = navigation(html, route, sections)
         html = page_head(html, route, schemas.get(route))
         path.write_text(html, encoding="utf-8")
         ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE + route

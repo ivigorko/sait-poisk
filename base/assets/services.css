@@ -8,9 +8,6 @@
 [data-service="studio"] .actions { margin-top: clamp(1.8rem, 2.65vw, 3rem); }
 [data-service="sozdanie-sayta-s-seo"] h1 { font-size: min(5.96vw, 6rem); }
 [data-service="seo-prodvizhenie"] h1 { font-size: min(6.6vw, 6.6rem); }
-.service-context { display: flex; align-items: baseline; gap: .8rem; }
-.service-context a { padding-block: .45em; color: var(--muted); text-decoration: underline; text-underline-offset: .25em; }
-.service-context .eyebrow::before { width: 1.2em; }
 .illustrative { margin-bottom: 1.2em; }
 .chapter .illustrative { color: var(--ink); font-size: 1rem; }
 .further { display: grid; grid-template-columns: 47.5% 1fr; border-top: 1px solid var(--rule); padding: 3rem 0 var(--space); }
@@ -53,7 +50,7 @@
 .lens i { position:absolute; width:38%; height:28%; border-top:1.3em solid #fff; top:10%; left:13%; border-radius:50%; transform:rotate(-37deg); }
 @media (hover:hover) {
   .outline:hover { background:var(--ink); color:white; }
-  .further a:hover,.service-context a:hover { text-decoration:underline; text-underline-offset:.24em; text-decoration-color:var(--hot); }
+  .further a:hover { text-decoration:underline; text-underline-offset:.24em; text-decoration-color:var(--hot); }
 }
 @media (prefers-reduced-motion:no-preference) {
   .cursor { animation: point 1.25s .42s var(--ease) backwards; }
@@ -69,8 +66,6 @@
   .mast .menu { gap:1rem; }
   .mast .menu a { font-size:.93rem; }
   [data-service] .actions .button { padding-inline:1.05em; }
-  .service-context { font-size:.92rem; gap:.55rem; }
-  .service-context .eyebrow { font-size:.92rem; gap:.5rem; }
 }
 @media (max-width:760px) {
   .mast .menu { gap:0; }
@@ -79,9 +74,6 @@
   [data-service="seo-prodvizhenie"] h1 { font-size:min(12.1vw,4.75rem); }
   [data-service] .actions { gap:.7rem; }
   [data-service] .actions .button { font-size:clamp(.89rem,3.8vw,1rem); padding-inline:1.18em; }
-  .service-context { flex-wrap:wrap; gap:.85rem; }
-  .service-context a { font-size:.89rem; padding:0; }
-  .service-context .eyebrow { flex-basis:100%; }
   .further { grid-template-columns:1fr; gap:1.75rem; }
   .further h2 { font-size:2.25rem; }
   .chapter .illustrative { font-size:.92rem; }
@@ -106,7 +98,6 @@
 @media(max-width:760px) {
   .plan { display:flex; flex-direction:column; gap:1.35rem; align-items:start; }
   .price-options button { font-size:.95rem; padding:.82rem 1rem; }
-  .service-context { gap:.45rem; }
   .js .opening .hero { padding-block:1.55rem; gap:1.1rem; }
   .actions:has(.text-link) .play-story { flex-basis:100%; justify-content:center; }
   .actions:has(.play-story) .text-link { font-size:.92rem; margin-inline:auto; }
@@ -114,12 +105,10 @@
   [data-service="studio"] .actions { margin-top:1.35rem; }
   [data-service="studio"] .actions .play-story { margin-inline:auto; }
   [data-service] .actions:has(.play-story) { column-gap:.6rem; }
-  .service-context a { padding-block:.35rem; }
   [data-service] .visual { width:min(88%,21rem); }
 }
 @media(min-width:761px) and (max-width:1099px) {
   [data-service="studio"] .intro { max-width:44vw; }
-  .service-context { flex-wrap:wrap; }
 }
 
 .accept { border-block:1px solid var(--rule); }

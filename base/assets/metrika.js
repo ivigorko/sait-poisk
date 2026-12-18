@@ -23,7 +23,7 @@
 
   document.addEventListener('click', function (event) {
     const link = event.target.closest('a[href]');
-    if (link && link.origin === location.origin && link.hash === '#request') {
+    if (link && link.origin === location.origin && (link.hash === '#request' || link.hash === '#contact')) {
       goal('lead_click');
     }
   }, true);
@@ -41,7 +41,7 @@
     });
   }
 
-  const price = document.querySelector('#terms .quote');
+  const price = document.querySelector('#terms .quote, .ledger');
   if (price && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(function (entries) {
       if (entries.some(function (entry) { return entry.intersectionRatio >= 0.5; })) {

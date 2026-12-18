@@ -161,7 +161,7 @@
     const topSize = Math.min(mock.w * (small ? .89 : .58) / qWidth, mock.h * .092 / qHeight, 1.08);
     const home = function (x,y,scale) { return {x:x-qWidth/2, y:y-qHeight/2, scale:scale}; };
     const animation = gsap.timeline({paused:true, defaults:{ease:move}});
-    const content = all('.mast, .hero .eyebrow, h1 > span, h1 > em, .hero .intro, .price, .actions, .cue');
+    const content = all('.opening header, .hero .eyebrow, h1 > span, h1 > em, .hero .intro, .price, .actions, .cue');
     gsap.set(flight, home(start.x,start.y, start.w/qWidth));
     gsap.set('.press-ring', {x:action.x-22, y:action.y-22});
     gsap.set('.ink-iris', {clipPath:circle(action.x,action.y,0)});

@@ -10,6 +10,8 @@ from bs4 import BeautifulSoup
 from markdown_it import MarkdownIt
 from markdownify import markdownify
 
+from company import PAGES as COMPANY_PAGES
+
 
 def line(value):
     return " ".join(value.split())
@@ -150,7 +152,18 @@ def page_data(path, url, route, examples):
     for tag in doc.select("a[href], img[src]"):
         attr = "href" if tag.name == "a" else "src"
         tag[attr] = urljoin(url, tag[attr])
-    if route.startswith("blog/"):
+    if route.strip("/") in COMPANY_PAGES:
+        main = doc.main
+        for el in main.select(".pathline,.desk,.pick,h1,.letter"):
+            el.decompose()
+        for h in main.select("h2,h3"):
+            h.name = "h" + str(int(h.name[1]) + 1)
+        for span in main.select(".rate span,.sum span"):
+            span.insert_before(" ")
+        body = convert(main)
+        if route.strip("/") == "kontakty":
+            body = f"[Оставить заявку]({url}#request)\n\n" + body
+    elif route.startswith("blog/"):
         body = article(doc)
     elif route.startswith("raboty/"):
         content = doc.select_one("main article")
@@ -235,6 +248,10 @@ def build_llms(out, site, routes, sections):
         for r in routes
     ]
     groups = {"Услуги": services}
+    groups["Студия"] = [
+        page_data(out / slug / "index.html", site + slug + "/", slug, examples)
+        for slug in COMPANY_PAGES
+    ]
     for kind, name in sections.items():
         folder = out / kind
         if not (folder / "index.html").exists():

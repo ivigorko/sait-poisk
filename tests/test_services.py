@@ -24,6 +24,24 @@ class StudioTest(unittest.TestCase):
             for p in cls.out.rglob("index.html")
         }
 
+    def test_service_breadcrumbs(self):
+        for slug, parent in [
+            (NEW, None),
+            (SEO, None),
+            ("tri-mesyatsa", NEW),
+            ("pilot", SEO),
+        ]:
+            doc = self.docs[slug]
+            trail = doc.select_one(".opening header .mast + nav.pathline")
+            self.assertIsNotNone(trail, slug)
+            expected = ["/"] + ([f"/{parent}/"] if parent else [])
+            self.assertEqual([a["href"] for a in trail.select("a")], expected)
+            self.assertEqual(trail.a.get_text(), "Главная")
+            self.assertEqual(len(trail.select('[aria-current="page"]')), 1)
+            self.assertIsNotNone(doc.select_one(".hero-copy > .eyebrow"))
+            self.assertIsNone(doc.select_one(".hero-copy a[href='/']"))
+        self.assertIsNone(self.docs[""].select_one(".pathline"))
+
     def test_public_graph(self):
         titles = set()
         descriptions = set()

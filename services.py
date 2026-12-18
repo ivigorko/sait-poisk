@@ -269,12 +269,6 @@ def compose(doc, slug, page, out):
         portrait = doc.select_one(".portrait")
         portrait.clear()
         portrait.append(fragment(graphic(slug)))
-        doc.select_one(".eyebrow").wrap(
-            doc.new_tag("div", attrs={"class": "service-context"})
-        )
-        doc.select_one(".service-context").insert(
-            0, fragment('<a href="/">Главная</a>')
-        )
     else:
         doc.select_one(".price").decompose()
         actions[0]["href"] = f"/{NEW}/"
@@ -448,6 +442,14 @@ def terms(doc, slug):
         )
 
 
+def crumbs(label, parent=None):
+    middle = f'<a href="/{parent[0]}/">{escape(parent[1])}</a>' if parent else ""
+    return (
+        '<nav class="pathline" aria-label="Путь к странице">'
+        f'<a href="/">Главная</a>{middle}<span aria-current="page">{escape(label)}</span></nav>'
+    )
+
+
 def render_service(markup, slug, out, site):
     doc = fragment(markup)
     doc.select_one('meta[property="og:url"]')["content"] = site + (
@@ -459,17 +461,14 @@ def render_service(markup, slug, out, site):
         for el in doc.select(".other"):
             if el["href"] == "../index.html#terms":
                 el["href"] = f"/{NEW}/#terms"
-    if slug and slug not in NAMES:
-        doc.select_one(".eyebrow").wrap(
-            doc.new_tag("div", attrs={"class": "service-context"})
-        )
-        parent = NEW if slug == "tri-mesyatsa" else SEO
-        doc.select_one(".service-context").insert(
-            0,
-            fragment(
-                f'<a href="/{parent}/">{"Создание сайта" if parent == NEW else "Продвижение"}</a>'
-            ),
-        )
+    if slug:
+        trail = {
+            NEW: ("Создание сайта", None),
+            SEO: ("Продвижение", None),
+            "tri-mesyatsa": ("Одно направление", (NEW, "Создание сайта")),
+            "pilot": ("Первый месяц", (SEO, "Продвижение")),
+        }
+        doc.header.append(fragment(crumbs(*trail[slug])))
     image = doc.select_one('meta[property="og:image"]')
     if image["content"].startswith("/"):
         image["content"] = site + image["content"][1:]
@@ -493,9 +492,9 @@ def render_service(markup, slug, out, site):
         el.small.string = comment
         if slug == path:
             el["aria-current"] = "page"
-    doc.head.append(fragment('<link rel="stylesheet" href="/assets/services.css?v=2">'))
+    doc.head.append(fragment('<link rel="stylesheet" href="/assets/services.css?v=3">'))
     for el in doc.select('script[src*="director.js"]'):
-        el["src"] = "/assets/director.js?v=studio3"
+        el["src"] = "/assets/director.js?v=studio4"
     fmt = TemplateFormatter(
         entity_substitution=HTMLFormatter.REGISTRY["minimal"].entity_substitution,
         void_element_close_prefix="",

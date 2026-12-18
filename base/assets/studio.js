@@ -6,13 +6,13 @@
   const menu = document.getElementById('menu');
   const menuButton = document.querySelector('.menu-button');
   const choices = document.querySelector('.choices');
-  const buttons = Array.from(choices.querySelectorAll('button'));
+  const buttons = Array.from(choices?.querySelectorAll('button') || []);
   const panels = Array.from(document.querySelectorAll('[data-example]'));
   const initial = panels.find(function (panel) { return !panel.hidden; });
   const form = document.querySelector('.brief');
-  const field = form.querySelector('input');
-  const submit = form.querySelector('[type="submit"]');
-  const feedback = form.querySelector('output');
+  const field = form?.querySelector('input');
+  const submit = form?.querySelector('[type="submit"]');
+  const feedback = form?.querySelector('output');
   const demo = !['http:', 'https:'].includes(location.protocol) ||
     ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
     document.documentElement.hasAttribute('data-preview');
@@ -27,6 +27,7 @@
   setMenu(false);
 
   function movingHighlight(nav) {
+    if (!nav) return;
     const links = Array.from(nav.querySelectorAll('a'));
     const formats = nav.parentElement.classList.contains('formats');
     const current = nav.querySelector('[aria-current]');
@@ -87,15 +88,15 @@
     }
     for (const panel of panels) panel.hidden = panel.dataset.example !== key;
   }
-  choices.hidden = false;
+  if (choices) choices.hidden = false;
   for (const button of buttons) {
     button.addEventListener('click', function () { selectExample(button.dataset.select); });
   }
-  document.querySelector('.search-sample').addEventListener('click', function () {
+  document.querySelector('.search-sample')?.addEventListener('click', function () {
     selectExample(initial.dataset.example);
   });
 
-  if (!reduced.matches && !location.hash && headline.animate) {
+  if (!reduced.matches && !location.hash && headline?.animate) {
     const text = headline.textContent;
     const length = text.length;
     headline.animate(
@@ -103,6 +104,8 @@
       { duration: Math.min(1150, length * 42), delay: 300, easing: 'steps(' + length + ')', fill: 'backwards' }
     );
   }
+  if (!form) return;
+
   function isContact(value) {
     const email = /^[\p{L}\p{N}!#$%&'*+/=?^_{|}~.-]+@(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+[\p{L}][\p{L}\p{N}-]*[\p{L}\p{N}]$/u;
     const telegram = /^@[A-Za-z][A-Za-z0-9_]{2,31}$/u;
