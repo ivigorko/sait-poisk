@@ -97,7 +97,7 @@ def page_head(html, route, extra=None):
         f'''<link rel="canonical" href="{url}">
   <link rel="describedby" type="text/plain" href="/llms.txt">
   {verification}
-  <script defer src="/assets/metrika.js?v=privacy2"></script>
+  <script defer src="/assets/metrika.js?v=privacy3"></script>
   <script type="application/ld+json">{meta}</script>
   <script type="application/ld+json">{structured_data(html, route, SITE)}</script>
 </head>''',

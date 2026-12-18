@@ -39,7 +39,9 @@
     let rightFree = true;
     const targets = document.querySelectorAll(
       'main a, main button, main input, main label, main summary, main p, main h1, main h2, ' +
-      'main h3, main form, .rate, .sum, .cue > span, footer'
+      'main h3, main h4, main form, main table, main li, main strong, main time, main figcaption, ' +
+      'main blockquote, main dl, main pre, main [role=button], main textarea, main select, ' +
+      '.byline, .rate, .sum, .cue > span, footer'
     );
     for (const target of targets) {
       const box = target.getBoundingClientRect();
@@ -149,8 +151,11 @@
   document.addEventListener('click', schedule);
   document.addEventListener('animationend', schedule);
   document.addEventListener('transitionend', schedule);
-  window.setTimeout(schedule, 1500);
-  document.fonts.ready.then(schedule);
+  // Вступительная анимация сдвигает ссылки без изменения высоты документа.
+  document.fonts.ready.then(() => {
+    schedule();
+    for (const delay of [400, 800, 1200, 1800]) window.setTimeout(schedule, delay);
+  });
   const observer = new ResizeObserver(schedule);
   observer.observe(document.body);
   observer.observe(notice);

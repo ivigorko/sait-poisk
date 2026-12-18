@@ -116,7 +116,7 @@ def controls(html, document=False):
         html = html.replace("</body>", "<footer>" + FOOT + "</footer></body>")
     if document:
         html = html.replace(
-            "</head>", '<script defer src="/assets/metrika.js?v=privacy2"></script></head>'
+            "</head>", '<script defer src="/assets/metrika.js?v=privacy3"></script></head>'
         )
     html = html.replace(
         "</head>", '<link rel="stylesheet" href="/assets/privacy.css?v=2"></head>'

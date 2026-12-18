@@ -34,7 +34,9 @@ CHECK = """(panel, initial) => {
     }
     for (const el of document.querySelectorAll(
         'header, main a, main button, main input, main form, .search-sample, h1, h2, main p, ' +
-        '.cue > span, .rate, .sum, footer a, footer button'
+        'main li, main strong, main h3, main h4, main td, main th, main dt, main dd, ' +
+        'main label, main summary, main time, main figcaption, main blockquote, main pre, ' +
+        'main [role=button], main textarea, main select, .byline, .cue > span, .rate, .sum, footer a, footer button'
     )) {
         if (panel.contains(el) || getComputedStyle(el).visibility === 'hidden') continue;
         const r = el.getBoundingClientRect();
@@ -95,6 +97,8 @@ def check(root):
                     if path == "/" or (path == "/ceny/" and width == 1366):
                         page.wait_for_timeout(1750)
                         assert panel.is_visible(), case
+                    elif page.locator(".journey").count():
+                        page.wait_for_timeout(1950)
                     if panel.is_visible():
                         issues = panel.evaluate(CHECK, True)
                         assert not issues, (case, issues)
@@ -110,11 +114,17 @@ def check(root):
                         page.locator(".menu.open").wait_for()
                         assert panel.is_hidden(), case
                         toggle.click()
-                    page.evaluate("scrollTo({top:innerHeight/2,behavior:'instant'})")
-                    page.wait_for_timeout(350)
-                    if panel.is_visible():
-                        issues = panel.evaluate(CHECK, True)
-                        assert not issues, (case, issues, "после прокрутки")
+                    for target in (
+                        "innerHeight/2",
+                        "(document.documentElement.scrollHeight-innerHeight)/2",
+                    ):
+                        page.evaluate(
+                            "scrollTo({top:" + target + ",behavior:'instant'})"
+                        )
+                        page.wait_for_timeout(400)
+                        if panel.is_visible():
+                            issues = panel.evaluate(CHECK, True)
+                            assert not issues, (case, issues, target)
                 settings = page.locator("footer [data-privacy-settings]")
                 settings.click()
                 panel.wait_for()
