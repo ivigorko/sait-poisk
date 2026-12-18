@@ -44,10 +44,7 @@ jobs:
         run: python qa/check_speed_ui.py _site
       - name: Проверка скорости в Chromium перед публикацией
         timeout-minutes: 15
-        run: |
-          export CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-linux64/chrome-headless-shell"
-          test -x "$CHROME_PATH"
-          node qa/performance.mjs _site
+        run: python qa/check_speed.py _site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site

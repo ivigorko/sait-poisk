@@ -32,18 +32,10 @@ python qa/check_menu.py _site
 python qa/check_speed_ui.py _site
 ```
 
-Для воспроизводимого замера используйте Chrome Headless Shell 149.0.7827.55 из Playwright 1.61.0. При обновлении Playwright проверьте путь к браузеру в рабочем процессе GitHub и повторите исходные замеры. В Windows PowerShell при стандартной установке запустите
-
-```powershell
-$env:CHROME_PATH = "$env:LOCALAPPDATA\ms-playwright\chromium_headless_shell-1228\chrome-headless-shell-win64\chrome-headless-shell.exe"
-node qa/performance.mjs _site
-```
-
-В Linux x64 при стандартной установке запустите
+Для воспроизводимого замера в Windows, Linux и GitHub Actions запускайте Chromium через Playwright 1.61.0. Он использует Chrome Headless Shell 149.0.7827.55. При обновлении Playwright повторите исходные замеры.
 
 ```sh
-export CHROME_PATH="$HOME/.cache/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-linux64/chrome-headless-shell"
-node qa/performance.mjs _site
+python qa/check_speed.py _site
 ```
 
 Для каждого адреса Lighthouse трижды открывает страницу с чистым кэшем. На мобильном профиле проверяются главная, три страницы услуг и блог. На компьютере проверяются главная и блог. Медиана каждого показателя попадает в сводку GitHub Actions. Если медиана превышает 2,5 с для LCP, 0,1 для CLS, 600 мс для TBT или 600 КиБ переданных данных, выпуск останавливается. При TBT выше 200 мс или оценке ниже 90 баллов появляется предупреждение. Это внутренние лимиты проекта.

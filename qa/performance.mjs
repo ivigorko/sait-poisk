@@ -42,12 +42,16 @@ try {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
-  chrome = await launch({chromeFlags:['--headless=new','--disable-extensions','--disable-background-networking']});
+  // В CI используем уже запущенный через Playwright браузер.
+  if (!process.env.QA_CHROMIUM_PORT) {
+    chrome = await launch({chromeFlags:['--headless=new','--disable-extensions','--disable-background-networking']});
+  }
+  const port = chrome?.port ?? Number(process.env.QA_CHROMIUM_PORT);
   for (const [mode, paths] of [['mobile', cases], ['desktop', ['/', '/blog/']]]) {
     for (const path of paths) {
       const samples = [];
       for (let i=0; i<3; i++) {
-        const {lhr} = await lighthouse(origin+path, {port:chrome.port,onlyCategories:['performance'],
+        const {lhr} = await lighthouse(origin+path, {port,onlyCategories:['performance'],
           logLevel:'error',output:'json',maxWaitForLoad:30000}, mode==='desktop'?desktop:undefined);
         const a = lhr.audits;
         const network = a['network-requests']?.details?.items || [];
