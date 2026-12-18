@@ -11,7 +11,8 @@
   const panels = Array.from(document.querySelectorAll('[data-example]'));
   const initial = panels.find(function (panel) { return !panel.hidden; });
   const form = document.querySelector('.brief');
-  const field = form?.querySelector('input');
+  const field = form?.querySelector('[name="contact"]');
+  const consent = form?.querySelector('[name="consent"]');
   const submit = form?.querySelector('[type="submit"]');
   const feedback = form?.querySelector('output');
   const demo = !['http:', 'https:'].includes(location.protocol) ||
@@ -114,7 +115,7 @@
       { duration: Math.min(1150, length * 42), delay: 300, easing: 'steps(' + length + ')', fill: 'backwards' }
     );
   }
-  if (!form) return;
+  if (!form || !consent) return;
 
   function isContact(value) {
     const email = /^[\p{L}\p{N}!#$%&'*+/=?^_{|}~.-]+@(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+[\p{L}][\p{L}\p{N}-]*[\p{L}\p{N}]$/u;
@@ -142,6 +143,11 @@
     submit.textContent = 'Проверить форму';
   }
   submit.disabled = false;
+  consent.checked = false;
+  consent.addEventListener('change', function () {
+    consent.removeAttribute('aria-invalid');
+    if (feedback.dataset.state === 'consent') show(demo ? previewNote : '', '');
+  });
   field.addEventListener('input', function () {
     if (feedback.dataset.state !== 'invalid' || isContact(field.value.trim()) || !field.value) {
       show(demo ? previewNote : '', '');
@@ -234,7 +240,10 @@
         credentials: 'omit',
         referrerPolicy: 'strict-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ offer: form.dataset.offer, page: route, contact }),
+        body: JSON.stringify({
+          offer: form.dataset.offer, page: route, contact,
+          consent: consent.checked, consentVersion: consent.value
+        }),
         redirect: 'error',
         signal: controller.signal
       });
@@ -272,11 +281,18 @@
       field.focus();
       return;
     }
+    if (!consent.checked) {
+      show('Для ответа на заявку нужно ваше согласие на обработку данных.', 'consent');
+      consent.setAttribute('aria-invalid', 'true');
+      consent.focus();
+      return;
+    }
     if (demo) {
       show('Формат контакта верный. В предпросмотре заявка не отправляется.', 'demo');
       return;
     }
     busy = true;
+    consent.disabled = true;
     submit.disabled = true;
     field.readOnly = true;
     form.setAttribute('aria-busy', 'true');
@@ -295,6 +311,7 @@
       show('Не получили подтверждение отправки. Попробуйте ещё раз позже.', 'error');
     } finally {
       busy = false;
+      consent.disabled = false;
       submit.disabled = !receipt.hidden;
       field.readOnly = false;
       submit.textContent = label;

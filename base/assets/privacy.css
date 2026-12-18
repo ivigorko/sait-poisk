@@ -1,0 +1,158 @@
+.legal-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem 1.65rem;
+  padding-block: 1.15rem;
+  border-top: 1px solid #494946;
+  color: #cececb;
+  font-size: .94rem;
+}
+
+footer:has(.legal-links) { background: #191918; }
+
+.legal-links :is(button, a) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 450;
+  text-align: left;
+}
+
+.legal-links button { margin-left: auto; }
+
+.legal-links button::before {
+  content: "";
+  margin-right: .55rem;
+  width: .56rem;
+  height: .56rem;
+  background: #ff6d40;
+  border-radius: 50%;
+}
+
+.legal-links :is(button, a):hover { color: #ff966e; }
+
+.brief .lead-permission {
+  display: flex;
+  align-items: flex-start;
+  gap: .68rem;
+  font-size: .95rem;
+  line-height: 1.42;
+  color: #dededb;
+}
+
+@media (width > 940px) {
+  .journey ~ #request .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 1rem;
+  }
+  .journey ~ #request .entry .button { grid-area: 1 / 2; }
+  .journey ~ #request .lead-permission { grid-area: 2 / 1 / 3 / -1; }
+}
+
+.brief .lead-permission input {
+  flex: none;
+  appearance: auto;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  padding: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  accent-color: #ff602d;
+}
+
+.brief .lead-permission label {
+  margin: 0 0 .25rem;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.brief .lead-permission a, .legal-copy a, #privacy-choice a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .21em;
+}
+
+.brief .lead-permission a { display: inline-block; margin: .15rem 1rem .15rem 0; color: #ffc0a6; }
+.brief output[data-state="consent"] { color: #ffa488; }
+.brief input[type="checkbox"][aria-invalid="true"] { outline: 2px solid #ff9064; outline-offset: 3px; }
+
+#privacy-choice {
+  position: fixed;
+  z-index: 20;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  right: 2vw;
+  width: min(25rem, 96vw);
+  max-height: 70dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 8px 48px #20160426;
+  border: 1px solid #19191826;
+  background: #fff;
+  color: #191918;
+  padding: 1.25rem 1.35rem;
+  border-radius: 1.4rem;
+  line-height: 1.36;
+}
+
+#privacy-choice strong {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  letter-spacing: -.025em;
+  font-size: 1.25rem;
+  font-weight: 660;
+}
+
+#privacy-choice strong::before {
+  content: "";
+  width: .7rem;
+  height: .7rem;
+  border-radius: 50%;
+  background: var(--hot);
+}
+
+#privacy-choice p { margin: .52rem 0 1rem; font-size: .97rem; color: #464643; }
+#privacy-choice div { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+
+#privacy-choice button {
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 570;
+  border-radius: 4rem;
+  border: 1px solid #191918;
+}
+
+#privacy-choice button:last-child { background: #191918; color: white; }
+#privacy-choice button:hover { color: #191918; background: #ff7648; border-color: #ff7648; }
+
+.legal-copy {
+  max-width: 52rem;
+  margin: clamp(2.5rem, 6vw, 6rem) auto 6rem;
+  overflow-wrap: anywhere;
+}
+
+.legal-copy h1 { font-size: clamp(1.95rem, 5vw, 4.6rem); line-height: 1.04; }
+.legal-copy h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 2.4rem 0 1rem; }
+.legal-copy p:not(.eyebrow) { font-size: clamp(1.06rem, 1.45vw, 1.25rem); color: #3e3e3b; margin: .85rem 0; line-height: 1.55; }
+.legal-copy .legal-intro { padding-bottom: 1.4rem; border-bottom: 1px solid var(--rule); }
+.legal-copy mark { color: #822c10; background: #ffe2d4; }
+.legal-copy .eyebrow { font-size: .95rem; }
+.legal-copy .button { margin-top: 1.2rem; }
+
+@media (width <= 760px) {
+  .legal-links { display: grid; gap: 0; }
+  .legal-links button { margin-left: 0; }
+  #privacy-choice { bottom: max(.5rem, env(safe-area-inset-bottom)); padding: .92rem 1rem; }
+  #privacy-choice p { font-size: .92rem; margin-block: .4rem .8rem; }
+  #privacy-choice strong { font-size: 1.08rem; }
+  #privacy-choice button { font-size: .94rem; }
+}
+
+@media print {
+  #privacy-choice, .legal-links, [data-privacy-settings] { display: none; }
+}

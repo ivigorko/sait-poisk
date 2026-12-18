@@ -24,6 +24,11 @@ def check(root):
             )
             return
         if req.method == "POST" and url.path == "/api/leads":
+            payload = req.post_data_json
+            assert payload["consent"] is True
+            assert payload["consentVersion"] == page.locator(
+                "#lead-consent"
+            ).get_attribute("value")
             status = answers.pop(0)
             route.fulfill(
                 status=status,
@@ -57,6 +62,16 @@ def check(root):
         page.route("**/*", serve)
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.set_default_timeout(12000)
+        page.goto(ORIGIN + "/")
+        page.locator('#privacy-choice [data-choice="no"]').click()
+        page.reload()
+        assert not calls and not page.evaluate("window.ym")
+        page.locator("footer [data-privacy-settings]").click()
+        page.locator('#privacy-choice [data-choice="yes"]').click()
+        page.wait_for_function("window.ym && window.ym.a.length")
+        page.wait_for_load_state("networkidle")
+        assert calls == ["id=115167060"]
+        calls.clear()
         for path in [
             "/",
             "/tri-mesyatsa/",
@@ -89,6 +104,10 @@ def check(root):
         field.fill("test@example.invalid")
         button = page.locator("form.brief [type=submit]")
         button.click()
+        page.locator('#lead-consent[aria-invalid="true"]').wait_for()
+        assert answers == [503, 200]
+        page.locator("#lead-consent").check()
+        button.click()
         page.wait_for_function(
             'document.querySelector("form.brief output").textContent.includes("недоступна")'
         )
@@ -105,6 +124,16 @@ def check(root):
             "terms_view",
         ], queue
         assert not answers and "test@example.invalid" not in str(queue)
+        assert not page.locator("#lead-consent").is_checked()
+        page.evaluate("document.cookie = '_ym_uid=demo; path=/'")
+        page.locator("footer [data-privacy-settings]").click()
+        with page.expect_navigation():
+            page.locator('#privacy-choice [data-choice="no"]').click()
+        assert not page.evaluate("window.ym")
+        assert "_ym_uid=" not in page.evaluate("document.cookie")
+        assert calls == ["id=115167060"] * 5
+        page.goto(ORIGIN + "/cookies.html")
+        assert "отказались" in page.locator("[data-analytics-status]").inner_text()
         if (root / "blog/index.html").exists():
             page.goto(ORIGIN + "/blog/")
             first = page.locator(".spot img")
@@ -116,6 +145,7 @@ def check(root):
                 image.scroll_into_view_if_needed()
                 image.evaluate("el => el.decode()")
                 assert image.evaluate("el => el.naturalWidth>0")
+        assert calls == ["id=115167060"] * 5
         assert not errors, errors
         print(
             "Проверены анимации, загрузка картинок и четыре цели без сетевых отправок"

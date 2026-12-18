@@ -170,7 +170,10 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(self.docs[""].h1.get_text(), "Сайт, который легко найти.")
         for slug in ("", NEW, "tri-mesyatsa", SEO, "pilot"):
             doc = self.docs[slug]
-            self.assertFalse(doc.select("input[type=checkbox], .accept"), slug)
+            consent = doc.select_one('form.brief input[type=checkbox][name=consent]')
+            self.assertIsNotNone(consent, slug)
+            self.assertTrue(consent.has_attr("required"))
+            self.assertFalse(consent.has_attr("checked"))
             self.assertIsNotNone(doc.select_one("body > header .mast"), slug)
             hero = " ".join(doc.select_one(".hero-copy").stripped_strings).replace(
                 "\xa0", " "

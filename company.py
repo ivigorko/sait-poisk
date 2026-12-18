@@ -101,7 +101,7 @@ def navigation(html, route, sections):
             1,
         )
     target = "#faq" if local else "/#faq"
-    if local or current in PAGES or current == "blog":
+    if local or current in PAGES or current == "blog" or current.endswith(".html"):
         offerings = "".join(link(path, title) for path, title in LABELS.items())
         sections = "".join(link(path, title) for path, title in items[1:])
         footer = f"""<footer><div class="wrap site-end">

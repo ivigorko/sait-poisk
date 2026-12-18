@@ -8,6 +8,7 @@ from html import escape, unescape
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+import privacy
 from blog import render_blog
 from build import ROOT, SECTIONS, publish, read_entry, render_section
 from company import navigation, render_company
@@ -18,6 +19,22 @@ SITE = "https://saitipoisk.ru/"
 ORIGINAL = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
 LEAD_API = ORIGINAL + "api/leads"
 ROUTES = tuple(TEMPLATES)
+WINTER = True  # False исключает праздничное оформление и его файлы из сборки.
+
+
+def seasonal_html(html):
+    if not WINTER:
+        return html
+    script = """<script>
+    if (Date.now() >= Date.parse('2026-12-01T00:00:00+03:00') &&
+        Date.now() < Date.parse('2027-01-11T00:00:00+03:00')) {
+      const winter = document.createElement('script');
+      winter.src = '/winter/holiday.js';
+      winter.fetchPriority = 'low';
+      document.head.appendChild(winter);
+    }
+    </script>"""
+    return html.replace("</body>", script + "</body>")
 
 
 def page_head(html, route, extra=None):
@@ -80,7 +97,7 @@ def page_head(html, route, extra=None):
         f'''<link rel="canonical" href="{url}">
   <link rel="describedby" type="text/plain" href="/llms.txt">
   {verification}
-  <script defer src="/assets/metrika.js"></script>
+  <script defer src="/assets/metrika.js?v=privacy1"></script>
   <script type="application/ld+json">{meta}</script>
   <script type="application/ld+json">{structured_data(html, route, SITE)}</script>
 </head>''',
@@ -119,6 +136,8 @@ def build_pages(out, root=ROOT):
     if any(out.iterdir()):
         raise ValueError("Нужен пустой каталог")
     shutil.copytree(root / "base/assets", out / "assets")
+    if WINTER:
+        shutil.copytree(root / "base/winter", out / "winter")
     sections = []
     schemas = {}
     for kind in SECTIONS:
@@ -151,7 +170,7 @@ def build_pages(out, root=ROOT):
             )
         html = navigation(html, route, sections)
         html = page_head(html, route, schemas.get(route))
-        path.write_text(html, encoding="utf-8")
+        path.write_text(seasonal_html(privacy.controls(html)), encoding="utf-8")
         ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE + route
     ET.ElementTree(sitemap).write(
         out / "sitemap.xml", encoding="utf-8", xml_declaration=True
@@ -163,7 +182,10 @@ def build_pages(out, root=ROOT):
     error = (root / "base/404.html").read_text("utf8")
     if "blog" not in sections:
         error = error.replace('<a href="/blog/">Блог</a>', "")
-    (out / "404.html").write_text(error, encoding="utf8")
+    (out / "404.html").write_text(
+        seasonal_html(privacy.controls(error, True)), encoding="utf8"
+    )
+    privacy.render(out, root, SITE, navigation, sections)
 
 
 if __name__ == "__main__":

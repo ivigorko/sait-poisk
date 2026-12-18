@@ -40,8 +40,8 @@ class PagesTest(unittest.TestCase):
                             tag["content"].lower(), r"\b(noindex|none)\b"
                         )
                 head = html.split("</head>")[0]
-                self.assertEqual(html.count('src="/assets/metrika.js"'), 1)
-                self.assertIn('<script defer src="/assets/metrika.js"></script>', head)
+                self.assertEqual(html.count('src="/assets/metrika.js?v=privacy1"'), 1)
+                self.assertIn('<script defer src="/assets/metrika.js?v=privacy1"></script>', head)
                 self.assertEqual(
                     head.count(
                         '<meta name="yandex-verification" content="1b113aea3d9ff181">'
