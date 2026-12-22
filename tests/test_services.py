@@ -116,7 +116,8 @@ class StudioTest(unittest.TestCase):
         self.assertNotIn("студия", intro)
         self.assertNotIn("сайт и поиск", intro)
         for slug, doc in self.docs.items():
-            if slug.startswith("blog/"):
+            # Archive pages under blog/page/ do not have an article service CTA.
+            if slug.startswith("blog/") and slug.count("/") == 1:
                 self.assertIn(
                     doc.select_one(".closing a")["href"],
                     ["../../" + v + "/#included" for v in [NEW, SEO, "pilot"]],
