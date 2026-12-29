@@ -161,7 +161,42 @@
   observer.observe(notice);
   apply(read());
 
+  function isDatedProjectCampaign(value) {
+    const parts = /^sip_(?:form|simferopol)_(20\d{2})(\d{2})(\d{2})$/u.exec(value);
+    if (!parts) return false;
+    const [year, month, day] = parts.slice(1).map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() + 1 === month &&
+      date.getUTCDate() === day;
+  }
+
+  function campaignURL(canonical) {
+    const url = new URL(canonical.pathname, canonical.origin);
+    const search = new URLSearchParams(location.search);
+    for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+      const values = search.getAll(name);
+      if (values.length !== 1) continue;
+      const [value] = values;
+      if (!/^[a-z0-9][a-z0-9_-]{0,63}$/iu.test(value)) continue;
+      if (/\d{7}/u.test(value.replace(/[-_]/gu, '')) &&
+          !(name === 'utm_campaign' && isDatedProjectCampaign(value))) continue;
+      url.searchParams.set(name, value);
+    }
+    if (location.hash && document.getElementById(location.hash.slice(1))) {
+      url.hash = location.hash;
+    }
+    return url.href;
+  }
+
+  function analyticsReferrer() {
+    if (!document.referrer) return '';
+    const url = new URL(document.referrer);
+    return url.origin === location.origin ? url.origin + url.pathname : url.origin;
+  }
+
   function startCounter() {
+    const link = document.querySelector('link[rel="canonical"]');
+    const page = link ? new URL(link.href) : new URL(location.origin);
     window.ym = window.ym || function () {
       (window.ym.a = window.ym.a || []).push(arguments);
     };
@@ -170,18 +205,18 @@
     tag.async = true;
     // Загружаем только после отдельного разрешения на аналитику.
     tag.fetchPriority = 'low';
+    tag.referrerPolicy = 'no-referrer';
     tag.src = 'https://mc.yandex.ru/metrika/tag.js?id=' + counter;
     document.head.appendChild(tag);
     window.ym(counter, 'init', {
       ssr: true, clickmap: true, trackLinks: true, accurateTrackBounce: true,
-      webvisor: false, referrer: document.referrer, url: location.href
+      webvisor: false, referrer: analyticsReferrer(), url: campaignURL(page)
     });
 
-    const page = location.pathname.replace(/index\.html$/, '');
     function goal(name) {
-      if (!active) return;
-      if (page === '/simferopol/') window.ym(counter, 'reachGoal', name, {page});
-      else window.ym(counter, 'reachGoal', name);
+      if (active && page.origin === location.origin) {
+        window.ym(counter, 'reachGoal', name, {page: page.pathname});
+      }
     }
 
     document.addEventListener('click', function (event) {

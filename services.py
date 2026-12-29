@@ -401,7 +401,7 @@ def compose(doc, slug, page, out):
         actions[0]["href"] = f"/{NEW}/#included"
         actions[1]["href"] = f"/{SEO}/"
         actions[1]["class"] = "button outline"
-    doc.form["data-offer"] = LEAD_TYPES[slug]
+    doc.form["data-offer"] = LEAD_TYPES[family]
     doc.select_one(".selected").find(string=True, recursive=False).replace_with(
         page["selected"]
     )
@@ -577,6 +577,10 @@ def render_service(markup, slug, out, site):
         doc.select_one("#examples .wrap").append(
             fragment(f'<p class="service-region"><a class="text-link" href="/{SIMFEROPOL}/">Продвижение в Симферополе на примере мастерской кухонь</a></p>')
         )
+    return serialize_template(doc)
+
+
+def serialize_template(doc):
     fmt = TemplateFormatter(
         entity_substitution=HTMLFormatter.REGISTRY["minimal"].entity_substitution,
         void_element_close_prefix="",

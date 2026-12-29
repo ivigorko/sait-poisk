@@ -104,6 +104,9 @@ CHECKBOX = f"""<div class="lead-permission">
 </div>"""
 
 
+METRIKA_TAG = '<script defer src="/assets/metrika.js?v=leads1"></script>'
+
+
 def controls(html, document=False):
     html = html.replace("studio.js?v=seo2", "studio.js?v=privacy2")
     if 'class="brief"' in html:
@@ -115,9 +118,7 @@ def controls(html, document=False):
     else:
         html = html.replace("</body>", "<footer>" + FOOT + "</footer></body>")
     if document:
-        html = html.replace(
-            "</head>", '<script defer src="/assets/metrika.js?v=privacy4"></script></head>'
-        )
+        html = html.replace("</head>", METRIKA_TAG + "</head>")
     html = html.replace(
         "</head>", '<link rel="stylesheet" href="/assets/privacy.css?v=2"></head>'
     )

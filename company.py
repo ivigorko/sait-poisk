@@ -41,7 +41,7 @@ PAGES = {
 }
 
 
-def navigation(html, route, sections):
+def navigation(html, route, sections, *, landing=False):
     current = route.strip("/").split("/")[0]
     items = [
         ("ceny", "Стоимость"),
@@ -67,7 +67,7 @@ def navigation(html, route, sections):
         SHORT: "Лендинг или визитка в подарок",
         SEO: "Аудит и продвижение от 1 месяца",
     }
-    local = current in (*LABELS, "pilot", SIMFEROPOL, "")
+    local = landing or current in (*LABELS, "pilot", SIMFEROPOL, "")
     selected = " is-current" if local and current else ""
     services = "".join(
         link(path, title, captions[path]) for path, title in LABELS.items()
@@ -106,7 +106,7 @@ def navigation(html, route, sections):
             </script>""",
             1,
         )
-    target = "#faq" if local else "/#faq"
+    target = "#faq" if local and (not landing or 'id="faq"' in html) else "/#faq"
     if local or current in PAGES or current == "blog" or current.endswith(".html"):
         offerings = "".join(link(path, title) for path, title in LABELS.items())
         sections = "".join(link(path, title) for path, title in items[1:])

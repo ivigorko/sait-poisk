@@ -344,13 +344,13 @@ def check_release(browser, root, evidence, gmail):
     expect(page.locator(".lead-confirmation")).to_be_visible()
     assert page.evaluate("!ym.a.some(event => event[2] === 'lead_success')")
     sent = {
-        "offer": "SEO-продвижение действующего сайта",
+        "landingKey": form.get_attribute("data-lead-key"),
         "page": CITY,
         "contact": FAKE_CONTACT,
         "consent": True,
         "consentVersion": CONSENT,
     }
-    assert trace["forms"] == [sent, sent]
+    assert sent["landingKey"] and trace["forms"] == [sent, sent]
     assert not trace["errors"] and not trace["blocked"], trace
     success = trace["bridge"][1]
     assert success["status"] == 200 and success["mailCount"] == 1, success
@@ -385,7 +385,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("preview", type=Path)
     parser.add_argument("release", type=Path)
-    parser.add_argument("live_snapshot", type=Path)
+    parser.add_argument("baseline", type=Path)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("--gmail-chain", required=True, type=Path)
     args = parser.parse_args()
@@ -399,9 +399,9 @@ def main():
             )
             compare(
                 browser,
-                args.live_snapshot.resolve(),
+                args.baseline.resolve(),
                 SEO,
-                "live",
+                "baseline",
                 width,
                 height,
                 evidence,
@@ -409,12 +409,14 @@ def main():
             check_preview(browser, args.preview.resolve(), width, height)
         fallbacks(browser, args.preview.resolve())
         with subprocess.Popen(
-            ["node", str(args.gmail_chain.resolve())],
+            ["node", str(args.gmail_chain.resolve()), str(args.release.resolve())],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             encoding="utf-8",
         ) as gmail:
             check_release(browser, args.release.resolve(), evidence, gmail)
+            gmail.stdin.close()
+            assert gmail.wait(timeout=10) == 0
 
 
 if __name__ == "__main__":

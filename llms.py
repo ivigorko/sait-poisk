@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 from html import escape
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 from bs4 import BeautifulSoup
@@ -149,7 +149,7 @@ def article(doc):
     return "\n\n".join(blocks)
 
 
-def page_data(path, url, route, examples):
+def page_data(path, url, route, examples, *, landing=False):
     doc = BeautifulSoup(path.read_text("utf8"), "html.parser")
     if (
         doc.select_one('link[rel="canonical"]')["href"] != url
@@ -165,7 +165,16 @@ def page_data(path, url, route, examples):
     for tag in doc.select("a[href], img[src]"):
         attr = "href" if tag.name == "a" else "src"
         tag[attr] = urljoin(url, tag[attr])
-    if route.strip("/") in COMPANY_PAGES:
+    if landing:
+        main = doc.main
+        if main is None:
+            raise ValueError(f"Нет основного содержимого на {url}")
+        for heading in main.select("h1"):
+            heading.decompose()
+        for heading in main.select("h2,h3,h4,h5"):
+            heading.name = "h" + str(int(heading.name[1]) + 1)
+        body = convert(main)
+    elif route.strip("/") in COMPANY_PAGES:
         main = doc.main
         for el in main.select(".pathline,.desk,.pick,h1,.letter"):
             el.decompose()
@@ -197,7 +206,7 @@ def page_data(path, url, route, examples):
 def validate_files(out, site):
     urls = [e.text for e in ET.parse(out / "sitemap.xml").findall(".//{*}loc")]
     expected = {
-        site + p.relative_to(out).as_posix().removesuffix("index.html")
+        site + quote(p.relative_to(out).as_posix().removesuffix("index.html"))
         for p in out.rglob("index.html")
     }
     if len(set(urls)) != len(urls) or site not in urls or set(urls) != expected:
@@ -225,7 +234,7 @@ def validate_files(out, site):
                 if target.scheme != "https" or not target.netloc:
                     raise ValueError(f"Неполный адрес в {filename} — {href}")
                 if target.netloc == urlsplit(site).netloc:
-                    relative = target.path.removeprefix(urlsplit(site).path)
+                    relative = unquote(target.path.removeprefix(urlsplit(site).path))
                     if (
                         not target.path.startswith(urlsplit(site).path)
                         or ".." in relative.split("/")
@@ -251,7 +260,7 @@ def validate_files(out, site):
                 raise ValueError("Пустой или лишний раздел llms-full.txt")
 
 
-def build_llms(out, site, routes, sections):
+def build_llms(out, site, routes, sections, *, landings=()):
     header = "# Сайт и поиск\n\n> SEO-продвижение по всей России за 65 000 ₽ в месяц. При договоре на 6 месяцев (390 000 ₽) дарим многостраничный сайт, на 3 месяца (195 000 ₽) — лендинг или сайт-визитку. Интернет-магазин не входит. Можно платить помесячно или сразу за весь срок. Для действующего сайта можно начать с одного месяца, аудит включён."
     short = [header]
     full = [header]
@@ -295,6 +304,11 @@ def build_llms(out, site, routes, sections):
             if not index.select_one('.pager a[rel="next"]'):
                 break
             number += 1
+    if landings:
+        groups["Посадочные страницы"] = [
+            page_data(out / route / "index.html", site + quote(route), route, examples, landing=True)
+            for route in sorted(landings)
+        ]
     for name, pages in groups.items():
         short.extend(["## " + name, "\n".join(p.link() for p in pages)])
         full.extend(p.section() for p in pages)

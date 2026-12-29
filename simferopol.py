@@ -129,6 +129,7 @@ def plans():
 
 
 def localize(doc):
+    doc.form["data-city"] = "Симферополь"
     def add(target, markup):
         doc.select_one(target).append(BeautifulSoup(markup, "html.parser"))
 

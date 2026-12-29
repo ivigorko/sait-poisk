@@ -13,6 +13,7 @@ import privacy
 from blog import render_blog
 from build import ROOT, SECTIONS, publish, read_entry, render_section
 from company import navigation, render_company
+from lead_pages import page_path, publish_landings, register_lead_page
 from llms import build_llms
 from services import TEMPLATES, render_service, structured_data
 
@@ -98,7 +99,7 @@ def page_head(html, route, extra=None):
         f'''<link rel="canonical" href="{url}">
   <link rel="describedby" type="text/plain" href="/llms.txt">
   {verification}
-  <script defer src="/assets/metrika.js?v=privacy4"></script>
+  {privacy.METRIKA_TAG}
   <script type="application/ld+json">{meta}</script>
   <script type="application/ld+json">{structured_data(html, route, SITE)}</script>
 </head>''',
@@ -199,6 +200,7 @@ def build_pages(out, root=ROOT, *, preview=False):
             render_service(service_page(html, slug, sections), slug, out, SITE),
         )
     schemas.update(render_company(out, root, SITE, LEAD_API))
+    landings = publish_landings(out, root / "base/landings")
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for path in sorted(out.rglob("index.html")):
         route = path.relative_to(out).as_posix().removesuffix("index.html")
@@ -207,17 +209,20 @@ def build_pages(out, root=ROOT, *, preview=False):
             html = re.sub(
                 r'<a href="(?:\.\./)+' + missing + r'/index\.html">[^<]*</a>', "", html
             )
-        html = navigation(html, route, sections)
-        html = page_head(html, route, schemas.get(route))
+        landing = route in landings
+        html = navigation(html, route, sections, landing=landing)
+        public_route = page_path(route)[1:] if landing else route
+        html = page_head(html, public_route, schemas.get(route))
+        html = register_lead_page(html, route, out, LEAD_API, required=landing)
         path.write_text(seasonal_html(privacy.controls(html)), encoding="utf-8")
-        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE + route
+        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE + public_route
     ET.ElementTree(sitemap).write(
         out / "sitemap.xml", encoding="utf-8", xml_declaration=True
     )
     (out / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8"
     )
-    build_llms(out, SITE, ROUTES, SECTIONS)
+    build_llms(out, SITE, ROUTES, SECTIONS, landings=landings)
     error = (root / "base/404.html").read_text("utf8")
     if "blog" not in sections:
         error = error.replace('<a href="/blog/">Блог</a>', "")

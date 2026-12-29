@@ -162,8 +162,11 @@
   const prompt = section.querySelector('.two');
   const receipt = section.querySelector('.lead-confirmation');
   const title = document.getElementById('receipt-title');
-  const route = location.pathname.replace(/index\.html$/, '');
-  const storageKey = 'sait-poisk:lead:' + route;
+  const route = location.pathname.replace(/\/index\.html$/, '/');
+  const landingKey = form.dataset.leadKey;
+  const formKey = landingKey || 'legacy:' + (form.dataset.offer || '');
+  const storageKey = 'sait-poisk:lead:v2:' + route;
+  const formScope = storageKey + ':' + formKey;
   const lifetime = 6 * 60 * 60 * 1000;
   let busy = false;
   let remembered = [];
@@ -177,7 +180,7 @@
   }
 
   async function fingerprint(value) {
-    const data = new TextEncoder().encode(storageKey + ':' + value.toLowerCase());
+    const data = new TextEncoder().encode(formScope + ':' + value.toLowerCase());
     const bytes = await crypto.subtle.digest('SHA-256', data);
     return Array.from(new Uint8Array(bytes), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
@@ -187,7 +190,8 @@
       const records = JSON.parse(localStorage.getItem(storageKey) || '[]');
       if (Array.isArray(records)) {
         remembered = records.filter(function (entry) {
-          return entry && typeof entry.key === 'string' && Number.isFinite(entry.until) && entry.until > Date.now();
+          return entry && typeof entry.formKey === 'string' && typeof entry.key === 'string' &&
+            Number.isFinite(entry.until) && entry.until > Date.now();
         });
         if (remembered.length !== records.length) localStorage.setItem(storageKey, JSON.stringify(remembered));
       }
@@ -196,7 +200,9 @@
   }
 
   function confirmLead(fresh, until) {
-    try { sessionStorage.setItem(storageKey, String(until)); } catch { /* Необязательно. */ }
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({formKey, until}));
+    } catch { /* Необязательно. */ }
     form.reset();
     prompt.inert = true;
     section.setAttribute('aria-labelledby', 'receipt-title');
@@ -221,28 +227,35 @@
   if (!demo) {
     recent();
     try {
-      const until = Number(sessionStorage.getItem(storageKey));
-      if (until > Date.now()) confirmLead(false, until);
-      else sessionStorage.removeItem(storageKey);
+      const saved = JSON.parse(sessionStorage.getItem(storageKey));
+      if (saved?.formKey === formKey && Number.isFinite(saved.until) && saved.until > Date.now()) {
+        confirmLead(false, saved.until);
+      } else {
+        sessionStorage.removeItem(storageKey);
+      }
     } catch { /* Вкладка без хранилища. */ }
   }
 
   async function deliver(contact, key) {
-    const previous = recent().find(function (entry) { return entry.key === key; });
+    const previous = recent().find(function (entry) {
+      return entry.formKey === formKey && entry.key === key;
+    });
     if (previous) {
       confirmLead(false, previous.until);
       return;
     }
     const controller = new AbortController();
     const timeout = setTimeout(function () { controller.abort(); }, 32000);
+    let delivery;
     try {
+      const identity = landingKey ? { landingKey } : { offer: form.dataset.offer };
       const response = await fetch(form.action, {
         method: 'POST',
         credentials: 'omit',
         referrerPolicy: 'strict-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          offer: form.dataset.offer, page: route, contact,
+          ...identity, page: route, contact,
           consent: consent.checked, consentVersion: consent.value
         }),
         redirect: 'error',
@@ -257,20 +270,26 @@
         show('Сейчас форма недоступна. Попробуйте позже.', 'error');
         return;
       }
-      if (!response.ok || (await response.json()).ok !== true) throw new Error('Нет подтверждения');
+      if (response.status === 409) {
+        show('Форма обновилась. Скопируйте контакт и обновите страницу.', 'error');
+        return;
+      }
+      if (response.status !== 200) throw new Error('Нет подтверждения');
+      delivery = await response.json();
+      if (delivery?.ok !== true) throw new Error('Нет подтверждения');
     } finally {
       clearTimeout(timeout);
     }
     const until = Date.now() + lifetime;
     remembered = recent();
     if (key) {
-      remembered.push({key, until});
+      remembered.push({formKey, key, until});
       try { localStorage.setItem(storageKey, JSON.stringify(remembered)); } catch { /* Только память. */ }
     }
-    confirmLead(true, until);
-    form.dispatchEvent(new CustomEvent('lead_success', {
-      bubbles: true, detail: {offer: form.dataset.offer, page: route}
-    }));
+    confirmLead(delivery.duplicate !== true, until);
+    if (delivery.duplicate !== true) {
+      form.dispatchEvent(new CustomEvent('lead_success', {bubbles: true}));
+    }
   }
 
   form.addEventListener('submit', async function (event) {
@@ -304,7 +323,7 @@
       const key = await fingerprint(contact).catch(function () { return null; });
       const send = function () { return deliver(contact, key); };
       if (key && navigator.locks) {
-        await navigator.locks.request(storageKey + ':' + key, send);
+        await navigator.locks.request(formScope + ':' + key, send);
       } else {
         await send();
       }
