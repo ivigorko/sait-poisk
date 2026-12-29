@@ -142,6 +142,33 @@ class PagesTest(unittest.TestCase):
             city.select_one('meta[property="og:url"]')["content"], SITE + "simferopol/"
         )
         self.assertEqual(city.select_one("article.example")["id"], "example-kitchen")
+        self.assertFalse(
+            city.select(".search-note, #included > .section-copy > a.text-link")
+        )
+        self.assertFalse(city.select(".wordstat .method, .wordstat a"))
+        self.assertEqual(
+            city.select_one(".wordstat h4").get_text(strip=True),
+            "Спрос по данным Яндекс Вордстата",
+        )
+        self.assertEqual(
+            [row.get_text(strip=True) for row in city.select(".wordstat dd strong")],
+            ["336", "177"],
+        )
+        self.assertEqual(len(city.select(".wordstat dl > div")), 2)
+        self.assertNotIn(
+            "Что входит в продвижение",
+            [
+                link.get_text(" ", strip=True)
+                for link in city.select("#request .two > .section-copy > a")
+            ],
+        )
+        self.assertEqual(
+            [
+                link["href"]
+                for link in city.select(".quote-copy .region-card-link, .bill-links .text-link")
+            ],
+            ["/pilot/", "/tri-mesyatsa/", "/sozdanie-sayta-s-seo/"],
+        )
         self.assertEqual(
             seo.select_one('a[href="/simferopol/"]').find_parent("section")["id"],
             "examples",

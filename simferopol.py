@@ -2,7 +2,7 @@
 
 from bs4 import BeautifulSoup
 
-from offers import MONTH, NEW, PAYMENT, QUARTER, RATE, SEO, SHORT, TOTAL, rubles
+from offers import MONTH, NEW, PAYMENT, QUARTER, RATE, SHORT, TOTAL, rubles
 
 FIRST_MONTH = f"{rubles(RATE)} за первый месяц"
 QUERY = "кухни на заказ Симферополь"
@@ -66,14 +66,6 @@ PAGE = {
     "reading": ["sayt-na-neskolko-gorodov", "otchet-seo"],
 }
 
-SEARCH_NOTE = """
-<a class="text-link" href="/pilot/">Условия первого месяца SEO</a>
-<aside class="search-note" aria-labelledby="search-note-title">
-  <h3 id="search-note-title">Что показала выдача для Симферополя</h3>
-  <p>28 декабря 2026 года мы трижды сравнили первые пять результатов Яндекса по запросам «продвижение сайтов» и «продвижение сайтов Симферополь». Дважды совпал один адрес, в третий раз совпадений не было. Проверяли с компьютера в регионе Симферополь, без рекламы. Поэтому отслеживаем обе фразы отдельно.</p>
-</aside>
-"""
-
 STORY = """
 <h3>От поиска кухни до записи на замер</h3>
 <p>Допустим, мастерская делает кухни на заказ в Симферополе и выезжает на замеры за город. Покупателю важно заранее понять, приедет ли замерщик по его адресу и сколько будет стоить выезд.</p>
@@ -85,8 +77,6 @@ STORY = """
     <div><dt>«кухни на заказ»</dt><dd><strong>336</strong> запросов</dd></div>
     <div><dt>«кухни на заказ Симферополь»</dt><dd><strong>177</strong> запросов</dd></div>
   </dl>
-  <p class="method">Симферополь, с 25 ноября по 24 декабря 2026 года. Все устройства, замер без операторов. Из 336 запросов в 177 указан город. Это число запросов, по нему нельзя судить о количестве заказов.</p>
-  <a class="text-link" href="https://wordstat.yandex.ru/?pageType=regions&amp;query=%D0%BA%D1%83%D1%85%D0%BD%D0%B8+%D0%BD%D0%B0+%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7">Отчёт «Регионы» в Вордстате</a>
 </div>
 <h4>Куда и на каких условиях выезжают</h4>
 <p>Уточним, обслуживает ли мастерская весь Симферополь, в какие районы и населённые пункты за городом выезжает, когда возможен замер и как рассчитывается выезд. Подтверждённые условия добавим рядом с кнопкой записи. В форме попросим указать населённый пункт и предложим приложить план кухни.</p>
@@ -180,7 +170,7 @@ def localize(doc):
         "Сверим, какие заявки получил менеджер и по каким адресам назначили замер."
     )
 
-    add("#included .section-copy", SEARCH_NOTE)
+    doc.select_one('#included > .section-copy > a.text-link[href="#terms"]').decompose()
     doc.select_one("#example-title").string = "Кухни на заказ в Симферополе"
     doc.select_one("#examples .illustrative").string = "Условный пример"
     doc.select_one(".choices").decompose()
@@ -204,9 +194,4 @@ def localize(doc):
     doc.select_one("#formats-title").decompose()
     doc.select_one("#terms .other-list").decompose()
     add("#terms", plans())
-    add(
-        "#request .section-copy",
-        f'<a class="text-link" href="/{SEO}/">Что входит в продвижение</a>',
-    )
-
-    add("head", '<link rel="stylesheet" href="/assets/simferopol.css?v=1">')
+    add("head", '<link rel="stylesheet" href="/assets/simferopol.css?v=2">')
