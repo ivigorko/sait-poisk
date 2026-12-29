@@ -18,11 +18,14 @@ from offers import (
     RATE,
     SEO,
     SHORT,
+    SIMFEROPOL,
     SUMMARY,
     TOTAL,
     offer,
     rubles,
 )
+from simferopol import PAGE as SIMFEROPOL_PAGE
+from simferopol import localize
 
 
 class TemplateFormatter(HTMLFormatter):
@@ -36,6 +39,7 @@ TEMPLATES = {
     SEO: "pilot",
     "pilot": "pilot",
     "tri-mesyatsa": "tri-mesyatsa",
+    SIMFEROPOL: "pilot",
 }
 PAY_FAQ = (
     "Можно платить помесячно?",
@@ -55,6 +59,7 @@ RESULT_FAQ = (
 )
 
 PAGES = {
+    SIMFEROPOL: SIMFEROPOL_PAGE,
     "": {
         "title": "SEO-продвижение за 65 000 ₽ в месяц и сайт в подарок",
         "description": "Продвигаем бизнес в Яндексе и Google по всей России. При договоре на 6 месяцев дарим многостраничный сайт, на 3 месяца — лендинг или визитку. Действующие сайты продвигаем от одного месяца.",
@@ -332,9 +337,14 @@ def graphic(slug):
         <svg class="cursor" viewBox="0 0 64 74"><path d="M5 5L57 38L34 42L24 65Z" stroke="white" fill="#171716" stroke-linejoin="round" stroke-width="4"/></svg>
         <div class="measure"><span>2 400 мм</span></div>"""
     else:
-        inside = """<div class="sheet"><div class="chrome"><i></i><i></i><i></i></div>
-        <div class="result"><img src="/assets/product.webp" alt="" width="960" height="640" fetchpriority="high">
-        <div><small>Коллекция</small><b>Кресла из дерева</b><span>Ткань на выбор</span></div></div>
+        photo, caption, heading, detail = (
+            ("kitchen", "Мастерская", "Кухни на заказ", "Замер по адресу")
+            if slug == SIMFEROPOL
+            else ("product", "Коллекция", "Кресла из дерева", "Ткань на выбор")
+        )
+        inside = f"""<div class="sheet"><div class="chrome"><i></i><i></i><i></i></div>
+        <div class="result"><img src="/assets/{photo}.webp" alt="" width="960" height="640" fetchpriority="high">
+        <div><small>{caption}</small><b>{heading}</b><span>{detail}</span></div></div>
         <div class="trend"><span>Переходы из поиска</span>
         <svg viewBox="0 0 320 88" preserveAspectRatio="none"><path pathLength="1" d="M0 78L28 63L47 67L90 39L116 55L146 44L162 48L192 27L219 36L253 14L278 27L310 7"/><circle cx="310" cy="7" r="6"/></svg></div></div>
         <div class="lens"><i></i></div>"""
@@ -359,7 +369,8 @@ def compose(doc, slug, page, out):
     doc.select_one("meta[name=description]")["content"] = desc
     doc.select_one('meta[property="og:title"]')["content"] = title
     doc.select_one('meta[property="og:description"]')["content"] = desc
-    doc.body["data-service"] = slug or "studio"
+    family = SEO if slug == SIMFEROPOL else slug
+    doc.body["data-service"] = family or "studio"
     doc.select_one(".eyebrow").string = page["eyebrow"]
     heading, accent = page["heading"]
     doc.h1.clear()
@@ -375,10 +386,10 @@ def compose(doc, slug, page, out):
         price.strong.string, price.span.string = page["price"]
         actions[0]["href"] = "#request"
         actions[1]["href"] = "#included"
-        if slug in (NEW, SEO):
+        if slug in (NEW, SEO, SIMFEROPOL):
             for el in doc.select("link[as=image]"):
                 el.decompose()
-            photo = "kitchen" if slug == NEW else "product"
+            photo = "product" if slug == SEO else "kitchen"
             doc.select_one('meta[property="og:image"]')["content"] = (
                 f"/assets/{photo}.webp"
             )
@@ -409,7 +420,7 @@ def compose(doc, slug, page, out):
     doc.select_one(".example-head").insert_before(
         fragment('<p class="eyebrow illustrative">Условные примеры для бизнеса</p>')
     )
-    terms(doc, slug)
+    terms(doc, family)
     reading = []
     for name in page["reading"]:
         path = out / "blog" / name / "index.html"
@@ -533,6 +544,7 @@ def render_service(markup, slug, out, site):
             SEO: ("Продвижение сайта", None),
             SHORT: (LABELS[SHORT], None),
             "pilot": ("Первый месяц", (SEO, "Продвижение")),
+            SIMFEROPOL: ("Симферополь", (SEO, "Продвижение сайта")),
         }
         doc.select_one(".hero").insert_before(fragment(crumbs(*trail[slug])))
     image = doc.select_one('meta[property="og:image"]')
@@ -552,11 +564,19 @@ def render_service(markup, slug, out, site):
         el.small.string = comment
         if slug == path:
             el["aria-current"] = "page"
+        elif slug == SIMFEROPOL and path == SEO:
+            el["aria-current"] = "location"
     doc.head.append(
         fragment('<link rel="stylesheet" href="/assets/services.css?v=seo5">')
     )
     for el in doc.select('script[src*="director.js"]'):
-        el["src"] = "/assets/director.js?v=studio7"
+        el["src"] = "/assets/director.js?v=studio8"
+    if slug == SIMFEROPOL:
+        localize(doc)
+    elif slug == SEO:
+        doc.select_one("#examples .wrap").append(
+            fragment(f'<p class="service-region"><a class="text-link" href="/{SIMFEROPOL}/">Продвижение в Симферополе на примере мастерской кухонь</a></p>')
+        )
     fmt = TemplateFormatter(
         entity_substitution=HTMLFormatter.REGISTRY["minimal"].entity_substitution,
         void_element_close_prefix="",
@@ -607,13 +627,13 @@ def structured_data(markup, route, site):
             "publisher": {"@id": site + "#studio"},
         }
     )
-    if route in ("pilot/", "blog/") or route.startswith("blog/page/"):
+    if route in ("pilot/", "blog/", SIMFEROPOL + "/") or route.startswith("blog/page/"):
         chain = [("Главная", site)]
         if route.startswith("blog/page/"):
             chain.append(("Блог", site + "blog/"))
         elif route != "blog/":
-            parent = SEO
-            chain.append((NAMES[parent], site + parent + "/"))
+            parent = "Продвижение сайта" if route == SIMFEROPOL + "/" else NAMES[SEO]
+            chain.append((parent, site + SEO + "/"))
         chain.append((doc.title.get_text().split(" | ")[0], site + route))
         things.append(
             {
@@ -657,6 +677,19 @@ def structured_data(markup, route, site):
                     ],
                 },
             ]
+        )
+    if slug == SIMFEROPOL:
+        things.append(
+            {
+                "@type": "Service",
+                "@id": site + route + "#service",
+                "name": "Продвижение сайтов в Симферополе",
+                "url": site + route,
+                "description": SIMFEROPOL_PAGE["intro"],
+                "provider": {"@id": site + "#studio"},
+                "areaServed": {"@type": "City", "name": "Симферополь"},
+                "offers": {**offer(SEO, site), "url": site + route + "#terms"},
+            }
         )
     if doc.select("#faq details"):
         things.append(

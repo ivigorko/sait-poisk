@@ -177,8 +177,11 @@
       webvisor: false, referrer: document.referrer, url: location.href
     });
 
+    const page = location.pathname.replace(/index\.html$/, '');
     function goal(name) {
-      if (active) window.ym(counter, 'reachGoal', name);
+      if (!active) return;
+      if (page === '/simferopol/') window.ym(counter, 'reachGoal', name, {page});
+      else window.ym(counter, 'reachGoal', name);
     }
 
     document.addEventListener('click', function (event) {

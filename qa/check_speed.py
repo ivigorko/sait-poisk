@@ -18,6 +18,7 @@ def main():
             args=[
                 f"--remote-debugging-port={port}",
                 "--remote-debugging-address=127.0.0.1",
+                "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
             ]
         )
         try:

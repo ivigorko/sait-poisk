@@ -110,10 +110,11 @@
   if (!reduced.matches && !location.hash && headline?.animate) {
     const text = headline.textContent;
     const length = text.length;
-    headline.animate(
+    const typing = headline.animate(
       [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }],
       { duration: Math.min(1150, length * 42), delay: 300, easing: 'steps(' + length + ')', fill: 'backwards' }
     );
+    reduced.addEventListener('change', function () { if (reduced.matches) typing.cancel(); });
   }
   if (!form || !consent) return;
 

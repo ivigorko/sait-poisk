@@ -116,6 +116,12 @@
     if (!controls.contains(event.target)) cancelDemo();
   },{passive:true});
   window.addEventListener('keydown',function(event){
+    if (demo && event.key === 'Escape' && journey.hasAttribute('tabindex')) {
+      const restore = controls.contains(document.activeElement);
+      cancelDemo();
+      if (restore) (opening.inert ? journey : play).focus({preventScroll:true});
+      return;
+    }
     if (demo && (event.key==='Escape'||event.key==='Tab'||event.key==='PageUp'||event.key==='PageDown'||event.key==='Home'||event.key==='End'||event.key.startsWith('Arrow'))) cancelDemo();
   });
   document.addEventListener('visibilitychange',function(){

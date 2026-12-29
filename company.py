@@ -12,6 +12,7 @@ from offers import (
     RATE,
     SEO,
     SHORT,
+    SIMFEROPOL,
     SUMMARY,
     TOTAL,
     rubles,
@@ -51,7 +52,12 @@ def navigation(html, route, sections):
     items.append(("kontakty", "Контакты"))
 
     def link(path, title, caption=""):
-        active = ' aria-current="page"' if path == current else ""
+        if path == current:
+            active = ' aria-current="page"'
+        elif current == SIMFEROPOL and path == SEO:
+            active = ' aria-current="location"'
+        else:
+            active = ""
         prefix = "/" if route else "./"
         note = f"<small>{caption}</small>" if caption else ""
         return f'<a href="{prefix}{path}/"{active}>{title}{note}</a>'
@@ -61,7 +67,8 @@ def navigation(html, route, sections):
         SHORT: "Лендинг или визитка в подарок",
         SEO: "Аудит и продвижение от 1 месяца",
     }
-    selected = " is-current" if current in LABELS or current == "pilot" else ""
+    local = current in (*LABELS, "pilot", SIMFEROPOL, "")
+    selected = " is-current" if local and current else ""
     services = "".join(
         link(path, title, captions[path]) for path, title in LABELS.items()
     )
@@ -83,7 +90,6 @@ def navigation(html, route, sections):
         count=1,
         flags=re.DOTALL,
     )
-    local = current in (*LABELS, "pilot", "")
     if local:
         # Зарезервировать место шапки до первого отображения основного содержимого.
         # При изменении размера окна измерение повторяет navigation.js.

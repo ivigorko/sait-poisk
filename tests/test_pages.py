@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 
 from bs4 import BeautifulSoup
 
-from build_pages import LEAD_API, ROUTES, SITE, build_pages
+from build_pages import LEAD_API, ROUTES, SITE, build_pages, protect_preview
 
 
 class PagesTest(unittest.TestCase):
@@ -18,7 +18,10 @@ class PagesTest(unittest.TestCase):
             build_pages(out)
             xml = ET.parse(out / "sitemap.xml")
             urls = {node.text for node in xml.findall(".//{*}loc")}
-            self.assertTrue({SITE, SITE + "pilot/", SITE + "tri-mesyatsa/"} <= urls)
+            self.assertTrue(
+                {SITE, SITE + "pilot/", SITE + "tri-mesyatsa/", SITE + "simferopol/"}
+                <= urls
+            )
             self.assertIn(SITE + "sitemap.xml", (out / "robots.txt").read_text("utf8"))
             self.assertEqual(len(urls), len(list(out.rglob("index.html"))))
             for path in out.rglob("index.html"):
@@ -40,10 +43,14 @@ class PagesTest(unittest.TestCase):
                             tag["content"].lower(), r"\b(noindex|none)\b"
                         )
                 head = html.split("</head>")[0]
-                self.assertEqual(html.count('src="/assets/metrika.js?v=privacy3"'), 1)
-                self.assertIn('<script defer src="/assets/metrika.js?v=privacy3"></script>', head)
+                scripts = doc.select('script[src^="/assets/metrika.js?"]')
+                self.assertEqual(len(scripts), 1)
+                self.assertEqual(scripts[0].parent.name, "head")
+                self.assertIn("defer", scripts[0].attrs)
                 self.assertEqual(html.count('id="privacy-choice"'), 1)
-                self.assertIn("Разрешить cookie Яндекс Метрики для анализа посещаемости?", html)
+                self.assertIn(
+                    "Разрешить cookie Яндекс Метрики для анализа посещаемости?", html
+                )
                 self.assertEqual(
                     head.count(
                         '<meta name="yandex-verification" content="1b113aea3d9ff181">'
@@ -100,3 +107,49 @@ class PagesTest(unittest.TestCase):
                 self.assertTrue(dest.is_file(), ref)
                 if u.fragment:
                     self.assertIn(f'id="{u.fragment}"', dest.read_text("utf8"))
+            self.check_simferopol(out)
+
+            protect_preview(out)
+            self.assertFalse(ET.parse(out / "sitemap.xml").findall(".//{*}loc"))
+            self.assertIn("Disallow: /", (out / "robots.txt").read_text("utf8"))
+            for path in out.rglob("*.html"):
+                doc = BeautifulSoup(path.read_text("utf8"), "html.parser")
+                self.assertIn("data-preview", doc.html.attrs)
+                self.assertIn(
+                    "noindex", doc.select_one('meta[name="robots"]')["content"]
+                )
+                csp = doc.select_one('meta[http-equiv="Content-Security-Policy"]')
+                self.assertIn("form-action 'none'", csp["content"])
+                self.assertIn("connect-src 'self'", csp["content"])
+                for form in doc.select("form.brief"):
+                    self.assertEqual(form["action"], "about:blank")
+
+    def check_simferopol(self, out):
+        city = BeautifulSoup(
+            (out / "simferopol/index.html").read_text("utf8"), "html.parser"
+        )
+        seo = BeautifulSoup(
+            (out / "seo-prodvizhenie/index.html").read_text("utf8"), "html.parser"
+        )
+        self.assertIn(
+            "в Симферополе", city.h1.get_text(" ", strip=True).replace(" ", " ")
+        )
+        self.assertEqual(
+            city.select_one("form.brief")["data-offer"],
+            seo.select_one("form.brief")["data-offer"],
+        )
+        self.assertEqual(
+            city.select_one('meta[property="og:url"]')["content"], SITE + "simferopol/"
+        )
+        self.assertEqual(city.select_one("article.example")["id"], "example-kitchen")
+        self.assertEqual(
+            seo.select_one('a[href="/simferopol/"]').find_parent("section")["id"],
+            "examples",
+        )
+        self.assertEqual(
+            [
+                el.get_text(" ", strip=True).replace(" ", " ")
+                for el in city.select("#plans .sum b")
+            ],
+            ["195 000 ₽", "390 000 ₽"],
+        )

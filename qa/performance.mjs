@@ -12,6 +12,10 @@ const root = resolve(process.argv[2] || '_site');
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
   '.json':'application/json','.webp':'image/webp','.woff2':'font/woff2'};
 const server = createServer(async (req, res) => {
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    res.writeHead(405, {Allow:'GET, HEAD'}).end();
+    return;
+  }
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = resolve(root, '.' + path + (path.endsWith('/') ? 'index.html' : ''));
@@ -19,16 +23,18 @@ const server = createServer(async (req, res) => {
     let body = await readFile(file);
     const ext = extname(file);
     res.setHeader('Content-Type', types[ext] || 'application/octet-stream');
+    res.setHeader('Content-Security-Policy', "default-src 'self' data:; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; form-action 'none'");
     if (/^\.(html|css|js|json)$/.test(ext) && req.headers['accept-encoding']?.includes('gzip')) {
       body = gzipSync(body);
       res.setHeader('Content-Encoding', 'gzip');
     }
-    res.end(body);
+    res.end(req.method === 'HEAD' ? undefined : body);
   } catch {
     res.writeHead(404).end();
   }
 });
-const cases = ['/', '/tri-mesyatsa/', '/sozdanie-sayta-s-seo/', '/seo-prodvizhenie/', '/blog/'];
+const seoCases = ['/seo-prodvizhenie/', '/simferopol/'];
+const cases = ['/', '/tri-mesyatsa/', '/sozdanie-sayta-s-seo/', ...seoCases, '/blog/'];
 const median = values => values.toSorted((a,b) => a-b)[1];
 const limits = {lcp:2500, cls:0.1, tbt:600, kib:600};
 const rows = ['## Скорость локальной сборки', '',
@@ -44,10 +50,11 @@ try {
   const origin = 'http://127.0.0.1:' + server.address().port;
   // В CI используем уже запущенный через Playwright браузер.
   if (!process.env.QA_CHROMIUM_PORT) {
-    chrome = await launch({chromeFlags:['--headless=new','--disable-extensions','--disable-background-networking']});
+    chrome = await launch({chromeFlags:['--headless=new','--disable-extensions','--disable-background-networking',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']});
   }
   const port = chrome?.port ?? Number(process.env.QA_CHROMIUM_PORT);
-  for (const [mode, paths] of [['mobile', cases], ['desktop', ['/', '/blog/']]]) {
+  for (const [mode, paths] of [['mobile', cases], ['desktop', ['/', ...seoCases, '/blog/']]]) {
     for (const path of paths) {
       const samples = [];
       for (let i=0; i<3; i++) {
@@ -55,6 +62,8 @@ try {
           logLevel:'error',output:'json',maxWaitForLoad:30000}, mode==='desktop'?desktop:undefined);
         const a = lhr.audits;
         const network = a['network-requests']?.details?.items || [];
+        if (network.some(r => /^https?:/.test(r.url) && !r.url.startsWith(origin+'/')))
+          throw Error('Внешний запрос в локальном замере ' + path);
         if (lhr.runtimeError || lhr.finalDisplayedUrl!==origin+path ||
             !network.some(r => r.url===origin+path && r.statusCode===200) ||
             network.some(r => r.url.startsWith(origin+'/') && r.statusCode>=400))

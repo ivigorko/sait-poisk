@@ -3,6 +3,7 @@
 NEW = "sozdanie-sayta-s-seo"
 SHORT = "tri-mesyatsa"
 SEO = "seo-prodvizhenie"
+SIMFEROPOL = "simferopol"
 PILOT = "pilot"
 RATE = 65_000
 MONTHS = {NEW: 6, SHORT: 3, SEO: 1, PILOT: 1}
@@ -30,6 +31,7 @@ PAYMENT = "По договору можно платить ежемесячно 
 LEAD_TYPES = {
     "": "Обсудить проект",
     **NAMES,
+    SIMFEROPOL: NAMES[SEO],
     PILOT: "Первый месяц SEO действующего сайта",
 }
 SUMMARY = {

@@ -105,7 +105,7 @@ CHECKBOX = f"""<div class="lead-permission">
 
 
 def controls(html, document=False):
-    html = html.replace("studio.js?v=seo2", "studio.js?v=privacy1")
+    html = html.replace("studio.js?v=seo2", "studio.js?v=privacy2")
     if 'class="brief"' in html:
         html, count = re.subn(r'(?=<button\s[^>]*type="submit")', CHECKBOX, html)
         if count != 1:
@@ -116,7 +116,7 @@ def controls(html, document=False):
         html = html.replace("</body>", "<footer>" + FOOT + "</footer></body>")
     if document:
         html = html.replace(
-            "</head>", '<script defer src="/assets/metrika.js?v=privacy3"></script></head>'
+            "</head>", '<script defer src="/assets/metrika.js?v=privacy4"></script></head>'
         )
     html = html.replace(
         "</head>", '<link rel="stylesheet" href="/assets/privacy.css?v=2"></head>'

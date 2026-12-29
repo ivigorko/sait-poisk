@@ -1,11 +1,12 @@
 """Публичная сборка проекта «Сайт и поиск»."""
 
+import argparse
 import json
 import re
 import shutil
-import sys
 from html import escape, unescape
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
 import privacy
@@ -97,7 +98,7 @@ def page_head(html, route, extra=None):
         f'''<link rel="canonical" href="{url}">
   <link rel="describedby" type="text/plain" href="/llms.txt">
   {verification}
-  <script defer src="/assets/metrika.js?v=privacy3"></script>
+  <script defer src="/assets/metrika.js?v=privacy4"></script>
   <script type="application/ld+json">{meta}</script>
   <script type="application/ld+json">{structured_data(html, route, SITE)}</script>
 </head>''',
@@ -131,10 +132,48 @@ def service_page(html, slug, sections):
     return html
 
 
-def build_pages(out, root=ROOT):
+def protect_preview(out):
+    policy = (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "connect-src 'self'; form-action 'none'; base-uri 'none'; "
+        "object-src 'none'; frame-src 'none'; worker-src 'none'"
+    )
+    for path in out.rglob("*.html"):
+        html = path.read_text(encoding="utf-8")
+        html = re.sub(r"<html(?=\s|>)", "<html data-preview", html, count=1)
+        robots = '<meta name="robots" content="noindex,nofollow,noarchive">'
+        html, robots_count = re.subn(
+            r'<meta name="robots" content="[^"]*">',
+            robots,
+            html,
+        )
+        html = html.replace(f'action="{LEAD_API}"', 'action="about:blank"')
+        html = html.replace(
+            '<meta charset="utf-8">',
+            f'<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="{policy}">',
+            1,
+        )
+        if not robots_count:
+            html = html.replace("</head>", robots + "</head>")
+        path.write_text(html, encoding="utf-8")
+    (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+    ET.ElementTree(
+        ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    ).write(out / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+
+
+def build_pages(out, root=ROOT, *, preview=False):
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise ValueError("Нужен пустой каталог")
+    if preview:
+        with TemporaryDirectory(prefix="saitipoisk-preview-") as tmp:
+            stage = Path(tmp)
+            build_pages(stage, root)
+            protect_preview(stage)
+            shutil.copytree(stage, out, dirs_exist_ok=True)
+        return
     shutil.copytree(root / "base/assets", out / "assets")
     if WINTER:
         shutil.copytree(root / "base/winter", out / "winter")
@@ -189,4 +228,8 @@ def build_pages(out, root=ROOT):
 
 
 if __name__ == "__main__":
-    build_pages(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--preview", action="store_true", help="Локальная копия без отправок и индексации")
+    args = parser.parse_args()
+    build_pages(args.out, preview=args.preview)

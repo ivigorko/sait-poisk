@@ -8,6 +8,7 @@
 [data-service="studio"] .actions { margin-top: clamp(1.8rem, 2.65vw, 3rem); }
 [data-service="sozdanie-sayta-s-seo"] h1 { font-size: min(5.96vw, 6rem); }
 [data-service="seo-prodvizhenie"] h1 { font-size: min(6.6vw, 6.6rem); }
+.service-region { margin-top: 1.65rem; }
 .illustrative { margin-bottom: 1.2em; }
 .chapter .illustrative { color: var(--ink); font-size: 1rem; }
 .further { display: grid; grid-template-columns: 47.5% 1fr; border-top: 1px solid var(--rule); padding: 3rem 0 var(--space); }

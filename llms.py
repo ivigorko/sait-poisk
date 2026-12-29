@@ -60,6 +60,9 @@ def service(doc, url, examples):
         blocks.append("### " + text(section.h2))
         if sel == "#included":
             blocks.append(text(section.select_one(".section-copy p")))
+            note = section.select_one(".search-note")
+            if note:
+                blocks.extend(["#### " + text(note.h3), text(note.p)])
         if sel == "#examples":
             if section.select_one(".illustrative"):
                 blocks.append(text(section.select_one(".illustrative")))
@@ -73,8 +76,16 @@ def service(doc, url, examples):
             for story in section.select("article.example"):
                 blocks.append("#### " + text(story.h3))
                 blocks.append(f"Запрос «{text(story.select_one('.query'))}».")
-                for tag in story.select(".story p, .story h4"):
-                    blocks.append(("##### " if tag.name == "h4" else "") + text(tag))
+                for tag in story.select(".story p, .story h4, .story dl, .wordstat a"):
+                    if tag.name == "dl":
+                        blocks.extend(
+                            f"{text(term)}: {text(term.find_next_sibling('dd'))}"
+                            for term in tag.select("dt")
+                        )
+                    elif tag.name == "h4":
+                        blocks.append("##### " + text(tag))
+                    else:
+                        blocks.append(convert(tag))
         if sel == "#terms" and section.select(".plan"):
             for plan in section.select(".plan"):
                 blocks.extend(
@@ -94,6 +105,17 @@ def service(doc, url, examples):
                 blocks.append(
                     f"[{text(link.strong)}]({link['href']}) — {text(link.select('span')[1])}"
                 )
+            for card in section.select(".region-plans .bill"):
+                blocks.extend(
+                    [
+                        "#### " + text(card.h3),
+                        text(card.select_one(".sum")),
+                        text(card.p),
+                        convert(card.select_one(".text-link")),
+                    ]
+                )
+            if section.select_one(".plan-note"):
+                blocks.append(text(section.select_one(".plan-note")))
         if sel == "#request":
             blocks.extend(
                 [
