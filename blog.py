@@ -265,6 +265,8 @@ def post(item, items):
     more = sorted([p for p in items if p != item], key=lambda p: p["topic"] != topic)[
         :3
     ]
+    if item["slug"] == "usluga-dlya-ii":
+        more = [entry for entry in more if entry["slug"] != "starye-ceny-v-chatgpt"]
     related = ""
     if more:
         related = f"""<section class="wrap more related"><h2>Читайте также</h2><div class="tiles">{"".join(card(p, "../../") for p in more)}</div></section>"""

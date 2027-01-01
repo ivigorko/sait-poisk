@@ -22,6 +22,10 @@ ORIGINAL = "https://sait-i-poisk-seo.ivigorko.chatgpt.site/"
 LEAD_API = ORIGINAL + "api/leads"
 ROUTES = tuple(TEMPLATES)
 WINTER = True  # False исключает праздничное оформление и его файлы из сборки.
+PRICE_META_DESCRIPTION = (
+    "SEO готового сайта — 65 000 ₽ за месяц. При заказе на 3 месяца (195 000 ₽) "
+    "дарим лендинг или визитку, на полгода (390 000 ₽) — многостраничный сайт без интернет-магазина."
+)
 
 
 def seasonal_html(html):
@@ -80,6 +84,12 @@ def page_head(html, route, extra=None):
             + "</head>",
         )
     meta = json.dumps(graph, ensure_ascii=False).replace("<", "\\u003c")
+    if route == "ceny/":
+        html = html.replace(
+            f'<meta name="description" content="{escape(description)}">',
+            f'<meta name="description" content="{escape(PRICE_META_DESCRIPTION)}">',
+            1,
+        )
     html = (
         html.replace(ORIGINAL + "assets/", SITE + "assets/")
         .replace(
